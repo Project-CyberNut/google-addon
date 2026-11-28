@@ -108,6 +108,10 @@ and sets `addOns.common.name` per environment ("CyberNut Reporting Tool" /
 Run `debugEnvironment()` from the editor to log the active environment and
 every URL it will fetch.
 
+Which AWS stack each id belongs to, and how to check an id is still live
+before changing it, is in
+[docs/runbooks/dev-api-gateway-ids.md](docs/runbooks/dev-api-gateway-ids.md).
+
 ## Home panel (CYB4-2596)
 
 The home card (`buildHomeCard()` in `code.gs`) follows the "Chip Reporting
