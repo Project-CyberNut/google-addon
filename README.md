@@ -108,6 +108,10 @@ and sets `addOns.common.name` per environment ("CyberNut Reporting Tool" /
 Run `debugEnvironment()` from the editor to log the active environment and
 every URL it will fetch.
 
+Which AWS stack each id belongs to, and how to check an id is still live
+before changing it, is in
+[docs/runbooks/dev-api-gateway-ids.md](docs/runbooks/dev-api-gateway-ids.md).
+
 ## Report flow: account settings (step 2)
 
 When the user submits a report, step 2 reads the account's add-on settings

@@ -16,10 +16,13 @@
  * here - the manifest is static - so scripts/build.js writes it per target
  * along with a urlFetchWhitelist generated from environmentFetchPrefixes().
  *
- * API Gateway ids per environment come from the branches that used to hold
- * them: prod from main, dev from the dev branch's code (its manifest
- * disagreed with its code for ap-southeast-1; the code's ids match the
- * portal's dev .env, so those are used).
+ * API Gateway ids per environment: prod came from main. Dev was checked
+ * against API Gateway in the dev AWS account on 2026-11-29 (see
+ * docs/runbooks/dev-api-gateway-ids.md): the ids copied from the old dev
+ * branch pointed at deleted APIs or at the wrong stack, so each dev id
+ * below is the stack that serves the route the code calls:
+ *   userRegionHost, verifyUrl -> global-stack-d-api   (/userregion, /admindomainsgoogle, /campaignversion)
+ *   telemetryHost, serviceUrl -> reported-threats-d-api (/microsoftaddinactivitynew, /eventdispatcher)
  */
 
 var ENVIRONMENTS = {
@@ -48,11 +51,11 @@ var ENVIRONMENTS = {
 
   dev: {
     telemetryHost: "https://rhqh5ihdvj.execute-api.us-east-1.amazonaws.com",
-    userRegionHost: "https://rg0w8yelb6.execute-api.us-east-1.amazonaws.com",
+    userRegionHost: "https://u2o82lbd9f.execute-api.us-east-1.amazonaws.com",
     regions: {
       "us-east-1":      { verifyUrl: "u2o82lbd9f", serviceUrl: "rhqh5ihdvj" },
-      "ap-southeast-1": { verifyUrl: "9tp2t9h2o2", serviceUrl: "cllxz8kqk7" },
-      "eu-central-1":   { verifyUrl: "9v7i6h5197", serviceUrl: "7jww0knq3g" },
+      "ap-southeast-1": { verifyUrl: "k8ybd3tzk1", serviceUrl: "7p7dh93qzj" },
+      "eu-central-1":   { verifyUrl: "5nby1sjcpf", serviceUrl: "cfr8mmmw61" },
     },
     trainingHost: "dev-training.cybernut.com",
     portalHost: "userportaldev.cybernut-k12.com",
