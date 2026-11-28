@@ -761,17 +761,18 @@ async function handleStep2(e) {
 
     adminMessageForThirdStep = settings.confirmationMessage;
 
-    // Identifiers only: no rawContent / emailtemplate. The backend fetches the
-    // message itself from Gmail by message_id / sourceId, and shipping the raw
-    // MIME inline put a message with a multi-MB inline image over the API
-    // Gateway -> Lambda request limit, so the report was dropped while this
-    // card still said thank you (CYB2-1485).
+    // No rawContent: the backend fetches the message itself from Gmail by
+    // message_id / sourceId, and shipping the raw MIME inline put a message
+    // with a multi-MB inline image over the API Gateway -> Lambda request
+    // limit, so the report was dropped while this card still said thank you
+    // (CYB2-1485). The HTML body (emailtemplate) still goes.
     const payload = {
       domain: domainNameTo,
       fromAddress: sender,
       destination: to,
       action: "FORWARD_SUSPICIOUS_EMAIL",
       message_id: messageIdOrg,
+      emailtemplate: bodyHtml,
       provider: "google",
       triggerBoth: true,
       email: settings.forwardSuspiciousEmail,
