@@ -91,6 +91,64 @@ function eventMessageId(e) {
     null;
 }
 
+/**
+ * Why Gmail is likely to treat this message as suspicious, from its raw
+ * headers. Empty array = no sign of it.
+ *
+ * Gmail never tells an add-on its own "suspicious" verdict, but when it has
+ * one it blocks add-on actions after the first card ("Spam and suspicious
+ * messages can't be used for recommended content or actions"), so the step 1
+ * survey's Report button does nothing (CYB2-1495). handleStep1 skips the
+ * survey when this returns anything. A false positive only costs the survey
+ * answers; the report still goes out.
+ *
+ * Only Google's own Authentication-Results (authserv-id mx.google.com) count,
+ * since anything else in the headers could have been written by the sender.
+ */
+function suspiciousSignals(rawHeaders) {
+  var headers = String(rawHeaders || "")
+    .split(/\r?\n\r?\n/)[0]
+    .replace(/\r?\n[ \t]+/g, " ") // unfold continuation lines
+    .split(/\r?\n/);
+  var signals = [];
+
+  var subject = headers.find(function (h) { return /^subject:/i.test(h); }) || "";
+  if (/\[[^\]]*\bspam\b[^\]]*\]/i.test(subject)) signals.push("subjectSpamTag");
+
+  if (headers.some(function (h) { return /^x-spam-flag:\s*yes\b/i.test(h); })) signals.push("xSpamFlag");
+
+  var googleAuth = headers.filter(function (h) {
+    return /^authentication-results:\s*mx\.google\.com\b/i.test(h);
+  }).join(" ");
+  if (googleAuth) {
+    if (/\bdmarc=fail\b/i.test(googleAuth)) signals.push("dmarcFail");
+    if (/\bspf=(fail|softfail)\b/i.test(googleAuth)) signals.push("spfFail");
+    if (!/\bspf=pass\b/i.test(googleAuth) && !/\bdkim=pass\b/i.test(googleAuth)) {
+      signals.push("unauthenticated"); // Gmail's grey "?" sender avatar
+    }
+  }
+  return signals;
+}
+
+/** suspiciousSignals for a GmailMessage; never throws (returns [] on error). */
+function messageSuspiciousSignals(mailMessage) {
+  try {
+    return suspiciousSignals(mailMessage.getRawContent());
+  } catch (err) {
+    console.log('messageSuspiciousSignals|failed|treating as not suspicious|', err.message);
+    return [];
+  }
+}
+
+/**
+ * What IT sees in the report's "actions taken" field when the survey was
+ * skipped. English on purpose, like the checkbox values.
+ */
+var SURVEY_SKIPPED_NOTE = {
+  spam: "Not asked (email is in Spam)",
+  suspicious: "Not asked (Gmail marked this email as suspicious)",
+};
+
 /** Report action that carries the message id forward (see eventMessageId). */
 function reportAction(functionName, messageId) {
   var action = CardService.newAction().setFunctionName(functionName);
@@ -653,8 +711,15 @@ async function handleStep1(e) {
         console.log('handleStep1|not suspicious|checking spam status');
         const isSpam = mailMessage.getThread().isInSpam();
         console.log('handleStep1|isSpam|', { isSpam });
+        // Gmail blocks the survey's Report button on messages it thinks are
+        // suspicious, so report on this first click instead (CYB2-1495).
+        const signals = isSpam ? [] : messageSuspiciousSignals(mailMessage);
+        console.log('handleStep1|suspiciousSignals|', { signals });
         if (isSpam) {
-          return await handleStep2(e);
+          return await handleStep2(e, SURVEY_SKIPPED_NOTE.spam);
+        } else if (signals.length) {
+          await callErrorReportingApi("Survey skipped, suspicious signals " + signals.join(","), bodyHtml);
+          return await handleStep2(e, SURVEY_SKIPPED_NOTE.suspicious);
         } else {
           var builder = CardService.newCardBuilder();
           builder.addSection(
@@ -687,7 +752,12 @@ async function handleStep1(e) {
 
 
 
-async function handleStep2(e) {
+/**
+ * Sends the report. `surveySkippedNote` is set only when handleStep1 calls
+ * this directly without showing the survey; it then goes to IT in place of
+ * the checkbox answers. Gmail calls this as an action handler with `e` only.
+ */
+async function handleStep2(e, surveySkippedNote) {
   console.log('handleStep2|called!');
   let bodyHtml = "";
 
@@ -704,6 +774,9 @@ async function handleStep2(e) {
       for (var i = 0; i < selectedItemsValues.length; i++) {
         selectedItems.push(selectedItemsValues[i]);
       }
+    }
+    if (typeof surveySkippedNote === "string" && surveySkippedNote) {
+      selectedItems = [surveySkippedNote];
     }
     console.log('handleStep2|selectedItems|', { selectedItems });
 

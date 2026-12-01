@@ -79,6 +79,22 @@ if (loaded) {
     });
   }
 
+  // 6. suspicious-message detection (CYB2-1495): handleStep1 skips the survey
+  //    when suspiciousSignals finds anything
+  const signalCases = [
+    ["clean", "Subject: Lunch\r\nAuthentication-Results: mx.google.com; dkim=pass header.i=@a.org; spf=pass smtp.mailfrom=a.org; dmarc=pass\r\n\r\nbody [SPAM]", []],
+    ["subject tag", "Subject: [Possible SPAM] Payment update\r\nAuthentication-Results: mx.google.com; spf=pass\r\n\r\n", ["subjectSpamTag"]],
+    ["x-spam-flag", "X-Spam-Flag: YES\r\nAuthentication-Results: mx.google.com; dkim=pass\r\n\r\n", ["xSpamFlag"]],
+    ["dmarc fail, folded", "Authentication-Results: mx.google.com;\r\n       dkim=pass header.i=@b.org;\r\n       spf=softfail smtp.mailfrom=b.org;\r\n       dmarc=fail (p=NONE)\r\n\r\n", ["dmarcFail", "spfFail"]],
+    ["unauthenticated", "Authentication-Results: mx.google.com; spf=neutral smtp.mailfrom=c.org\r\n\r\n", ["unauthenticated"]],
+    ["sender-written results ignored", "Authentication-Results: evil.example; dmarc=fail\r\nAuthentication-Results: mx.google.com; dkim=pass\r\n\r\n", []],
+    ["no headers", "", []],
+  ];
+  for (const [name, raw, want] of signalCases) {
+    const got = JSON.stringify(sandbox.suspiciousSignals(raw));
+    if (got !== JSON.stringify(want)) fail(`suspiciousSignals(${name}): got ${got}, want ${JSON.stringify(want)}`);
+  }
+
   // 5. environments
   const envs = Object.keys(sandbox.ENVIRONMENTS);
   const shape = (o) => JSON.stringify(Object.keys(o).sort());
