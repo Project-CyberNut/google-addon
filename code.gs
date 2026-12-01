@@ -708,6 +708,7 @@ async function handleStep2(e) {
     console.log('handleStep2|selectedItems|', { selectedItems });
 
     // Fetch message once — reused for sender, body, IDs, trash, and thread check.
+    // rawContent is read only to parse the exact From/Subject headers; it is not sent.
     // The id comes from the button's parameters first: in Split Pane, Gmail
     // can send this click without messageMetadata (CYB2-1457).
     var messageId = eventMessageId(e);
@@ -760,6 +761,11 @@ async function handleStep2(e) {
 
     adminMessageForThirdStep = settings.confirmationMessage;
 
+    // No rawContent: the backend fetches the message itself from Gmail by
+    // message_id / sourceId, and shipping the raw MIME inline put a message
+    // with a multi-MB inline image over the API Gateway -> Lambda request
+    // limit, so the report was dropped while this card still said thank you
+    // (CYB2-1485). The HTML body (emailtemplate) still goes.
     const payload = {
       domain: domainNameTo,
       fromAddress: sender,
@@ -773,7 +779,6 @@ async function handleStep2(e) {
       subject: subject,
       body: selectedItems.join(", "),
       source: "gmail",
-      rawContent: rawContent,
       AttachmentIds: attachmentIds,
       sourceId: messageId,
       clientType: "google add on"
