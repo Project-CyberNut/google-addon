@@ -62,7 +62,12 @@ var MESSAGES = {
       close: "Close",
     },
     home: {
-      tagline: "Suspicious content or sender? Report it for further analysis.",
+      chipGreeting: "Hi, I'm Chip.",
+      chipAlt: "Chip, the blue squirrel",
+      safeSchool: "Let's help keep your school safe.",
+      reportPrompt: "If an email looks phishy or suspicious, report it. It's always better to be safe than sorry.",
+      overviewLink: "CyberNut overview",
+      learnMore: "Learn more",
       reportButton: "Report Email",
       onboardingButton: "Onboarding Tutorial",
     },
@@ -102,7 +107,12 @@ var MESSAGES = {
       close: "Cerrar",
     },
     home: {
-      tagline: "¿Contenido o remitente sospechoso? Repórtalo para un análisis más detallado.",
+      chipGreeting: "Hola, soy Chip.",
+      chipAlt: "Chip, la ardilla azul",
+      safeSchool: "Ayudemos a mantener segura tu escuela.",
+      reportPrompt: "Si un correo parece sospechoso o de phishing, repórtalo. Siempre es mejor prevenir que lamentar.",
+      overviewLink: "Presentación de CyberNut",
+      learnMore: "Más información",
       reportButton: "Reportar correo",
       onboardingButton: "Tutorial de inicio",
     },
@@ -142,7 +152,12 @@ var MESSAGES = {
       close: "إغلاق",
     },
     home: {
-      tagline: "محتوى أو مُرسِل مشبوه؟ أبلغ عنه لتحليله بشكل أعمق.",
+      chipGreeting: "مرحبًا، أنا تشيب.",
+      chipAlt: "تشيب، السنجاب الأزرق",
+      safeSchool: "لنساعد معًا في الحفاظ على أمان مدرستك.",
+      reportPrompt: "إذا بدا لك بريد إلكتروني مشبوهًا أو احتياليًا، فأبلغ عنه. الحذر دائمًا أفضل من الندم.",
+      overviewLink: "نظرة عامة على CyberNut",
+      learnMore: "اعرف المزيد",
       reportButton: "الإبلاغ عن البريد",
       onboardingButton: "الدرس التمهيدي",
     },
@@ -517,20 +532,26 @@ function readFormInput(e, name) {
 }
 
 /**
- * The language dropdown, or null when the account leaves the user no choice
- * (one language is no choice at all, so nothing is rendered).
+ * The language list: every offered language as a radio button (all visible,
+ * only one ticked, the current one), or null when the account leaves the
+ * user no choice (one language is no choice at all, so nothing is rendered).
+ * Radio, not checkboxes: a language is a single choice, and a checkbox list
+ * would allow two ticks or none (CYB4-2596, v 2.5.17; a dropdown until then).
+ * `showSingle`: the language page (showLanguagePicker) always shows the
+ * list, even with one language, so the button never leads nowhere.
  */
-function buildLanguageSelector(ctx) {
-  if (!ctx || !ctx.identity || ctx.options.length < 2) return null;
-  var dropdown = CardService.newSelectionInput()
-    .setType(CardService.SelectionInputType.DROPDOWN)
+function buildLanguageSelector(ctx, showSingle) {
+  if (!ctx || !ctx.options.length) return null;
+  if (!showSingle && (!ctx.identity || ctx.options.length < 2)) return null;
+  var list = CardService.newSelectionInput()
+    .setType(CardService.SelectionInputType.RADIO_BUTTON)
     .setFieldName("language")
     .setTitle(t("common.languageSelectLabel"))
     .setOnChangeAction(CardService.newAction().setFunctionName("onLanguageChange"));
   ctx.options.forEach(function (code) {
-    dropdown.addItem(localeOptionLabel(code), code, code === ctx.locale);
+    list.addItem(localeOptionLabel(code), code, code === ctx.locale);
   });
-  return dropdown;
+  return list;
 }
 
 /**
@@ -542,7 +563,7 @@ function buildLanguageSelector(ctx) {
 async function onLanguageChange(e) {
   console.log("onLanguageChange|called!");
   var ctx = await getLanguageContext(e);
-  // The dropdown value is the backend's own code; keep it verbatim, since
+  // The ticked value is the backend's own code; keep it verbatim, since
   // the PATCH accepts only codes from the account's supported list.
   var raw = readFormInput(e, "language");
   var chosen = raw && ctx.options.indexOf(raw) !== -1 ? raw : null;
@@ -563,7 +584,9 @@ async function onLanguageChange(e) {
 
   var card = await buildHomeCard(e);
   return CardService.newActionResponseBuilder()
-    .setNavigation(CardService.newNavigation().updateCard(card))
+    // Picked on the language page (showLanguagePicker, a pushed card): back to
+    // the home card (popToRoot), redrawn in the new language.
+    .setNavigation(CardService.newNavigation().popToRoot().updateCard(card))
     .setNotification(CardService.newNotification().setText(
       saved ? t("language.updated") : t("language.savedLocallyOnly")
     ))

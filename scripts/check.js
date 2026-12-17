@@ -61,6 +61,8 @@ if (loaded) {
     for (const k of keys) if (!en.has(k)) fail(`MESSAGES.${code}: key ${k} not in en`);
     const pad = sandbox.VERSION_FOOTER_PADDING[sandbox.baseLanguage(code)];
     if (!pad || !Number.isInteger(pad.nbsp) || !Number.isInteger(pad.thin)) fail(`MESSAGES.${code}: no VERSION_FOOTER_PADDING entry in code.gs`);
+    const homePad = sandbox.HOME_FOOTER_PADDING[sandbox.baseLanguage(code)];
+    if (!homePad || !Number.isInteger(homePad.nbsp) || !Number.isInteger(homePad.thin)) fail(`MESSAGES.${code}: no HOME_FOOTER_PADDING entry in code.gs`);
   }
   const used = new Set();
   for (const f of sources) for (const m of read(f).matchAll(/\bt\("([^"]+)"/g)) used.add(m[1]);
@@ -77,6 +79,22 @@ if (loaded) {
         fail(`${f}:${i + 1}: hard-coded host ${m[0]} - move it to env.gs`);
       }
     });
+  }
+
+  // 3b. language page: radio list only, no version line
+  const i18nSrc = read("i18n.gs");
+  const selectorFn = i18nSrc.slice(i18nSrc.indexOf("function buildLanguageSelector"), i18nSrc.indexOf("async function onLanguageChange"));
+  if (!/SelectionInputType\.RADIO_BUTTON/.test(selectorFn)) fail("i18n.gs: buildLanguageSelector must use SelectionInputType.RADIO_BUTTON (see docs/runbooks/home-panel-footer.md)");
+  const codeSrc = read("code.gs");
+  const pickerStart = codeSrc.indexOf("async function showLanguagePicker");
+  const pickerFn = codeSrc.slice(pickerStart, codeSrc.indexOf("\n}\n", pickerStart));
+  if (pickerStart < 0 || /\bversion\b/.test(pickerFn.replace(/\/\/.*$/gm, ""))) fail("code.gs: showLanguagePicker must not show the version (see docs/runbooks/home-panel-footer.md)");
+
+  // 4b. home panel asset URLs (env.gs): empty, or https
+  for (const k of ["OVERVIEW_VIDEO_URL", "CHIP_IMAGE_URL"]) {
+    const v = sandbox[k];
+    if (typeof v !== "string") fail(`env.gs: ${k} must be a string ("" when unset)`);
+    else if (v.trim() !== "" && !/^https:\/\/\S+$/.test(v.trim())) fail(`env.gs: ${k} must be empty or an https URL, got ${v}`);
   }
 
   // 5. environments
