@@ -14,7 +14,7 @@ user's CyberNut account.
 | `.github/workflows/deploy.yml` | CI: checks on pull requests; build and `clasp push` on merges to `dev` and `main`. |
 | `env.gs` | Prod and dev configuration: every URL, API Gateway id and label that differs between environments, selected by `ADDON_ENV`. |
 | `code.gs` | Report flow: home card, step 1 (what did you click), step 2 (forward to IT). |
-| `i18n.gs` | Locale registry, message catalogues, locale resolution, language dropdown. |
+| `i18n.gs` | Locale registry, message catalogues, locale resolution, language list (radio buttons). |
 | `languageApi.gs` | Unification-platform language routes (supported / preferred language). |
 
 ## Build and deploy
@@ -108,6 +108,64 @@ and sets `addOns.common.name` per environment ("CyberNut Reporting Tool" /
 Run `debugEnvironment()` from the editor to log the active environment and
 every URL it will fetch.
 
+## Home panel (CYB4-3070)
+
+The home card (`buildHomeCard()` in `code.gs`) follows the "Add-on (Gmail
+and Outlook)" design attached to CYB4-3070, built only from native Gmail
+card widgets (no rendered images), top to bottom:
+
+1. Chip block as text: the blue squirrel (`CHIP_IMAGE_URL`) as a small icon
+   beside a bold "Hi, I'm Chip.", then "Let's help keep your school safe."
+   and the bold "If an email looks phishy or suspicious, report it…"
+   (`home.*` keys in `i18n.gs`).
+2. "CyberNut overview": a text link that opens `OVERVIEW_VIDEO_URL` in a new
+   tab (add-ons can't play video).
+3. **Learn more** (outlined; opens the training onboarding page, as the
+   "Onboarding Tutorial" footer button did), then **Report Email** below it
+   (only when an email is open; filled, the design's red `#C9402F`; it
+   carries the message id forward for Split Pane). Both are Gmail buttons.
+4. Pinned footer, always at the bottom of the panel: the version (a
+   disabled grey borderless button, as on the report cards) on the left and
+   the language button ("【EN】 English ⌄") on the right. A fixed footer only
+   takes Gmail buttons (no dropdown, text or image), so clicking the button
+   (`showLanguagePicker()`) opens the language page: a pushed card with
+   Gmail's back arrow listing every language as a radio button, the current
+   one ticked (with one language offered, the list has just that one).
+   Ticking a language saves it (`onLanguageChange()`) and returns to the
+   home card redrawn in that language. The version is pushed left with
+   invisible padding (`HOME_FOOTER_PADDING`; Gmail can't put it in the left
+   corner); more padding wraps the footer onto two rows, see
+   [docs/runbooks/home-panel-footer.md](docs/runbooks/home-panel-footer.md).
+   **No `Columns`:** on the dev add-on Gmail drew a `Columns` widget as a
+   blank row.
+
+Items 1-3 are one card section, so Gmail draws no dividers between them, as
+in the mock.
+
+**Assets** live in `env.gs` as top-level constants, the same in prod and dev.
+`""` hides the part, and `npm test` rejects anything that is not https:
+
+| Constant | Empty means |
+| --- | --- |
+| `OVERVIEW_VIDEO_URL` | The "CyberNut overview" link is hidden. |
+| `CHIP_IMAGE_URL` | "Hi, I'm Chip." shows without the squirrel. |
+
+The squirrel loads from the `dev` branch of this public repo (`assets/`), so
+it only shows while `dev` has `assets/chip.png`. The video is a temporary
+test video: the design leaves its destination TBD. Before prod: confirm the
+video and move the image to CyberNut's own storage.
+
+**Gmail limits.** Add-ons only render Google's card widgets, so these parts
+of the mock are not matched:
+- **Styling:** no font sizes (the 26px heading is bold body text), no
+  background fills (no light blue Chip box), no full-width buttons or border
+  colours. The blue header bar title is Gmail's own (it shows the add-on
+  name).
+- **Language dropdown in the footer:** a fixed footer only takes buttons, so
+  the footer has a language button and the language list is on the language page.
+- **Video:** it cannot play inside Gmail (no video widget or iframe), so
+  the "CyberNut overview" link opens it in a new tab.
+
 ## Report flow: account settings (step 2)
 
 When the user submits a report, step 2 reads the account's add-on settings
@@ -151,13 +209,13 @@ GET   /public/users/preferences?domain=acme.org&email=jane@acme.org
 PATCH /public/users/preferences?domain=acme.org&email=jane@acme.org&lang=es
 ```
 
-**Which languages the dropdown offers**: exactly the account's supported
+**Which languages the language list offers**: exactly the account's supported
 list from the preferences GET, in the backend's order,
 using the backend's codes. Admins add or remove languages there; nothing in
 the add-on changes. Each option shows the code in capitals and the native
 name derived from it (`Intl.DisplayNames`), e.g. `【ES】 Español`. If fewer than two remain,
-the dropdown is hidden and that one language is used. If the list cannot be
-read at all (unknown domain, network), the dropdown is hidden
+the language page lists just that one language. If the list cannot be
+read at all (unknown domain, network), the language page lists only English
 and the card stays in English; the backend is the only source of the offer.
 
 **Which language a card renders in**, first match wins:
