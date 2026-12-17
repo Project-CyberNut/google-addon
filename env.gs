@@ -70,31 +70,21 @@ var ENVIRONMENTS = {
 var DEFAULT_ENV = "prod";
 
 /**
- * Home panel assets (CYB4-2596), the same in prod and dev. Each must be empty
- * or https (scripts/check.js). Images are loaded by Gmail, not UrlFetchApp,
- * so they need no whitelist entry.
+ * Home panel assets, the same in prod and dev. Each must be empty or https
+ * (scripts/check.js). Images are loaded by Gmail, not UrlFetchApp, so they
+ * need no whitelist entry.
  *
- *   OVERVIEW_VIDEO_URL           "See an overview of CyberNut" full video,
- *                                opened in a new tab by "Watch the full
- *                                video" (Gmail can't play video in the
- *                                panel). Empty hides the section.
- *   OVERVIEW_VIDEO_THUMBNAIL_URL Still with a play button, shown at rest.
- *                                Clicking it starts the GIF in the panel.
- *   OVERVIEW_VIDEO_GIF_URL       Silent looping GIF of the video (30 s or
- *                                less, under ~1 MB). Keep it the same shape
- *                                as the thumbnail so nothing jumps.
- *   CHIP_IMAGE_URL               Chip the squirrel beside "Hi, I'm Chip.".
- *                                Empty shows the greeting without the image.
+ *   OVERVIEW_VIDEO_URL  Opened in a new tab by the "CyberNut overview" link
+ *                       (CYB4-3070; Gmail can't play video in the panel).
+ *                       Empty hides the link.
+ *   CHIP_IMAGE_URL      Chip the squirrel beside "Hi, I'm Chip.". Empty
+ *                       shows the greeting without the image.
  */
-// TEMP test video (CyberNut "Introducing Advanced Threat Search"), with a
-// thumbnail and a 30s GIF made from it, served from this public repo
-// (assets/). Before prod: confirm the final video and move both images to
-// CyberNut's own storage.
+// TEMP test video (CyberNut "Introducing Advanced Threat Search"): the design
+// leaves the overview destination TBD. Confirm it before prod.
 var OVERVIEW_VIDEO_URL = "https://www.youtube.com/watch?v=dHMQR2qz5Ow";
-var OVERVIEW_VIDEO_THUMBNAIL_URL = "https://raw.githubusercontent.com/Project-CyberNut/google-addon/dev/assets/overview-thumbnail.jpg";
-var OVERVIEW_VIDEO_GIF_URL = "https://raw.githubusercontent.com/Project-CyberNut/google-addon/dev/assets/overview-preview.gif";
-// Chip from the CYB4-2596 mock (160x170 PNG in assets/). Move to CyberNut's
-// own storage with the video images before prod.
+// Chip from the CYB4-2596 mock (160x170 PNG in assets/), served from this
+// repo's dev branch. Move to CyberNut's own storage before prod.
 var CHIP_IMAGE_URL = "https://raw.githubusercontent.com/Project-CyberNut/google-addon/dev/assets/chip.png";
 
 /** Memoised per execution. */

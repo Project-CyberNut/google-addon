@@ -464,7 +464,8 @@ function homeText(html) {
 /**
  * "Hi, I'm Chip." block as text: the blue squirrel is a small icon beside
  * the bold greeting (the greeting alone without CHIP_IMAGE_URL), then the
- * program copy.
+ * CYB4-3070 copy: "Let's help keep your school safe." and the bold report
+ * prompt.
  */
 function addChipIntro(section) {
   // No Columns (Gmail drew them blank): the squirrel is the greeting's icon.
@@ -479,78 +480,27 @@ function addChipIntro(section) {
   section.addWidget(greeting);
 
   section
-    .addWidget(homeText(t("home.chipIntro")))
-    .addWidget(homeText("<b>" + t("home.keyPartHeading") + "</b><br>" + t("home.keyPartBody")))
-    .addWidget(homeText(t("home.spotOne")));
+    .addWidget(homeText(t("home.safeSchool")))
+    .addWidget(homeText("<b>" + t("home.reportPrompt") + "</b>"));
 }
 
 /**
- * "See an overview of CyberNut". Gmail add-ons cannot play video (no video
- * widget; Gmail opens links in a new tab even when asked for OVERLAY), so
- * the video plays as a silent looping GIF inside the panel:
- *   - at rest: OVERVIEW_VIDEO_THUMBNAIL_URL (a still with a play button);
- *     clicking it calls playOverviewPreview(), which redraws the card with
- *     OVERVIEW_VIDEO_GIF_URL in its place;
- *   - playing: the GIF; clicking it opens OVERVIEW_VIDEO_URL in a new tab.
- * Without a thumbnail the GIF shows straight away; without a GIF the
- * thumbnail opens the video. Only with neither image is there a "Watch"
- * button. Nothing is added until OVERVIEW_VIDEO_URL is set.
+ * "CyberNut overview" text link (CYB4-3070). Gmail add-ons cannot play video,
+ * so the link opens OVERVIEW_VIDEO_URL in a new tab. Nothing is added until
+ * OVERVIEW_VIDEO_URL is set.
  */
-function addOverviewVideo(section, playing) {
+function addOverviewLink(section) {
   if (!hasUrl(OVERVIEW_VIDEO_URL)) return;
-  var openVideo = CardService.newOpenLink()
-    .setUrl(OVERVIEW_VIDEO_URL.trim())
-    .setOpenAs(CardService.OpenAs.FULL_SIZE);
-  var hasGif = hasUrl(OVERVIEW_VIDEO_GIF_URL);
-  var hasThumb = hasUrl(OVERVIEW_VIDEO_THUMBNAIL_URL);
-
-  section.addWidget(homeText("<b>" + t("home.overviewTitle") + "</b>"));
-
-  if (hasGif && (playing || !hasThumb)) {
-    section.addWidget(
-      CardService.newImage()
-        .setImageUrl(OVERVIEW_VIDEO_GIF_URL.trim())
-        .setAltText(t("home.overviewWatch"))
-        .setOpenLink(openVideo)
-    );
-  } else if (hasThumb) {
-    var thumb = CardService.newImage()
-      .setImageUrl(OVERVIEW_VIDEO_THUMBNAIL_URL.trim())
-      .setAltText(hasGif ? t("home.overviewPlay") : t("home.overviewWatch"));
-    if (hasGif) {
-      thumb.setOnClickAction(CardService.newAction().setFunctionName("playOverviewPreview"));
-    } else {
-      thumb.setOpenLink(openVideo);
-    }
-    section.addWidget(thumb);
-  } else {
-    section.addWidget(
-      CardService.newTextButton()
-        .setText("▶ " + t("home.overviewWatch"))
-        .setTextButtonStyle(CardService.TextButtonStyle.OUTLINED)
-        .setOpenLink(openVideo)
-    );
-  }
-}
-
-/** Thumbnail click: redraw the home card with the GIF playing in its place. */
-async function playOverviewPreview(e) {
-  console.log('playOverviewPreview|called!');
-  try {
-    var card = await buildHomeCard(e, { videoPlaying: true });
-    return CardService.newActionResponseBuilder()
-      .setNavigation(CardService.newNavigation().updateCard(card))
-      .build();
-  } catch (error) {
-    console.log('playOverviewPreview|error|caught!', error.stack);
-    await callErrorReportingApi(error.stack, " ");
-    return buildErrorCard(error.messageCode, error.messageParams);
-  }
+  section.addWidget(
+    CardService.newTextParagraph().setText(
+      '<a href="' + OVERVIEW_VIDEO_URL.trim() + '">' + t("home.overviewLink") + "</a>"
+    )
+  );
 }
 
 /**
  * One of the two home buttons, as a native Gmail button: Report Email filled
- * in the mock's red, How reporting works outlined. (CardService buttons
+ * in the mock's red, Learn more outlined. (CardService buttons
  * can't be full width or take a border colour.)
  */
 function homeButton(label, functionName, filled) {
@@ -674,30 +624,28 @@ function isSpamContext(e) {
 
 /**
  * The home card itself, with no telemetry side effects: HomePage() wraps it
- * for the trigger, onLanguageChange() redraws it after a switch, and
- * playOverviewPreview() redraws it with the video GIF playing
- * (options.videoPlaying). Layout follows the CYB4-2596 mock (see README
- * "Home panel").
+ * for the trigger and onLanguageChange() redraws it after a switch. Layout
+ * follows the CYB4-3070 design (see README "Home panel").
  *
  * Pinned footer everywhere, Spam included (version + language button; the
  * button opens the language page, showLanguagePicker()). A Spam message gets
- * the same card without the video. Spam is detected here, not passed in, so
+ * the same card without the overview link. Spam is detected here, not passed in, so
  * redraws (language change) keep it.
  * Spam caveat (#40): Gmail has left an invisible layer over the bottom of
  * the panel in Spam that swallowed fixed-footer clicks. If the language
  * button stops responding in Spam, that is the cause (see README "Home
  * panel").
  */
-async function buildHomeCard(e, options) {
+async function buildHomeCard(e) {
   const ctx = await getLanguageContext(e);
   var spam = isSpamContext(e);
 
   var body = CardService.newCardSection();
   addChipIntro(body);
-  if (!spam) addOverviewVideo(body, Boolean(options && options.videoPlaying));
+  if (!spam) addOverviewLink(body);
 
-  // How reporting works above Report Email (swapped in v 2.5.18).
-  body.addWidget(homeButton(t("home.howReportingWorks"), "openLearnAddonLink", false));
+  // Learn more above Report Email (order since v 2.5.18).
+  body.addWidget(homeButton(t("home.learnMore"), "openLearnAddonLink", false));
   if (e) body.addWidget(homeButton(t("home.reportButton"), "handleStep1", true));
 
   return CardService.newCardBuilder()
@@ -715,8 +663,8 @@ async function HomePage(e) {
       console.log('HomePage|email context|messageId:', e.gmail.messageId);
       let mailMessage = GmailApp.getMessageById(e.gmail.messageId);
       if (mailMessage.getThread().isInSpam()) {
-        // buildHomeCard() detects Spam itself: no video, same pinned footer.
-        console.log('HomePage|spam message|home card without video');
+        // buildHomeCard() detects Spam itself: no overview link, same pinned footer.
+        console.log('HomePage|spam message|home card without overview link');
         return await buildHomeCard(e);
       }
       let bodyHtml = mailMessage.getBody();

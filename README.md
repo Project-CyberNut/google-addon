@@ -112,21 +112,25 @@ Which AWS stack each id belongs to, and how to check an id is still live
 before changing it, is in
 [docs/runbooks/dev-api-gateway-ids.md](docs/runbooks/dev-api-gateway-ids.md).
 
-## Home panel (CYB4-2596)
+## Home panel (CYB4-2596, CYB4-3070)
 
-The home card (`buildHomeCard()` in `code.gs`) follows the "Chip Reporting
-Panel" mock attached to CYB4-2596, built only from native Gmail card
-widgets (no rendered images), top to bottom:
+The home card (`buildHomeCard()` in `code.gs`) follows the "Add-on (Gmail
+and Outlook)" design attached to CYB4-3070 (it replaced the CYB4-2596
+"Chip Reporting Panel" mock), built only from native Gmail card widgets (no
+rendered images), top to bottom:
 
 1. Chip block as text: the blue squirrel (`CHIP_IMAGE_URL`) as a small icon
-   beside a bold "Hi, I'm Chip.", then the program copy (`home.*` keys in
-   `i18n.gs`).
-2. "See an overview of CyberNut": a thumbnail with a play button. Clicking it
-   plays the video as a GIF in the panel (see **Video** below).
-3. **How reporting works** (outlined; opens the training onboarding page,
-   as "Onboarding Tutorial" did), then **Report Email** below it (only when
-   an email is open; filled, the mock's red `#C9402F`). Both are Gmail
-   buttons. Until v 2.5.18 Report Email came first.
+   beside a bold "Hi, I'm Chip.", then "Let's help keep your school safe."
+   and the bold "If an email looks phishy or suspicious, report it…"
+   (`home.*` keys in `i18n.gs`).
+2. "CyberNut overview": a text link that opens `OVERVIEW_VIDEO_URL` in a new
+   tab (add-ons can't play video). Until CYB4-3070 this was a thumbnail that
+   played the video as a GIF in the panel.
+3. **Learn more** (outlined; opens the training onboarding page, as
+   "Onboarding Tutorial" did; "How reporting works" until CYB4-3070), then
+   **Report Email** below it (only when an email is open; filled, the
+   design's red `#C9402F`). Both are Gmail buttons. Until v 2.5.18 Report
+   Email came first.
 4. Pinned footer, always at the bottom of the panel: the version
    (`v 2.5.18`, a disabled grey borderless button, as on the report cards) on
    the left and the language button ("【EN】 English ⌄") on the right. A
@@ -145,7 +149,7 @@ widgets (no rendered images), top to bottom:
    **No `Columns`:** on the dev add-on Gmail drew a `Columns` widget as a
    blank row.
 
-**Spam.** For a message in Spam the home card has no video but the same
+**Spam.** For a message in Spam the home card has no overview link but the same
 pinned footer. `buildHomeCard()` detects Spam itself, so a language change in
 Spam keeps this layout. Caveat (#40): Gmail has left an invisible layer over
 the bottom of the panel in Spam that swallowed fixed-footer clicks. If the
@@ -161,15 +165,13 @@ in the mock.
 
 | Constant | Empty means |
 | --- | --- |
-| `OVERVIEW_VIDEO_URL` | The whole video section is hidden. |
-| `OVERVIEW_VIDEO_THUMBNAIL_URL` | The GIF shows straight away (or only the "Watch the full video" button, with no GIF either). |
-| `OVERVIEW_VIDEO_GIF_URL` | Clicking the thumbnail opens the full video in a new tab instead of playing in the panel. |
+| `OVERVIEW_VIDEO_URL` | The "CyberNut overview" link is hidden. |
 | `CHIP_IMAGE_URL` | "Hi, I'm Chip." shows without the squirrel. |
 
-The video, thumbnail, GIF and squirrel currently load from the `dev` branch
-of this public repo (`assets/`), and the video is a temporary test video.
-Before prod: confirm the final video and move the images to CyberNut's own
-storage.
+The squirrel loads from the `dev` branch of this public repo (`assets/`), so
+it only shows while `dev` has `assets/chip.png`. The video is a temporary
+test video: the design leaves its destination TBD. Before prod: confirm the
+video and move the image to CyberNut's own storage.
 
 **Gmail limits.** Add-ons only render Google's card widgets, so these parts
 of the mock are not matched:
@@ -179,23 +181,8 @@ of the mock are not matched:
   name).
 - **Language dropdown in the footer:** a fixed footer only takes buttons, so
   the footer has a language button and the language list is on the language page.
-- **Video:** it cannot play inside Gmail. Cards have no video widget or
-  iframe, and Gmail opened links in a new tab even with `OpenAs.OVERLAY` (and
-  with `OnClose.RELOAD`, tried in #47). So the video plays as a silent looping
-  GIF in the panel:
-  1. At rest the panel shows `OVERVIEW_VIDEO_THUMBNAIL_URL`, a still with a
-     play button.
-  2. Clicking it runs `playOverviewPreview()`, which redraws the home card
-     with `OVERVIEW_VIDEO_GIF_URL` in its place (about a second, one server
-     round trip). Changing language returns to the thumbnail.
-  3. "Watch the full video", and clicking the GIF, open `OVERVIEW_VIDEO_URL`
-     in a new tab, with sound.
-
-  A video of 30 s or less can be shown whole this way (no sound, no pause).
-  To make the GIF: up to 30 s, about 360 px wide, 8 fps, under ~1 MB (30 s of
-  screen recording came to ~470 KB), the same shape as the thumbnail, and on
-  a public https URL (Apps Script only receives the `.gs` files). With ffmpeg:
-  `ffmpeg -i video.mp4 -t 30 -vf "fps=8,scale=360:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" -loop 0 overview-preview.gif`
+- **Video:** it cannot play inside Gmail (no video widget or iframe), so
+  the "CyberNut overview" link opens it in a new tab.
 
 ## Report flow: account settings (step 2)
 
