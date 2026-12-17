@@ -464,40 +464,199 @@ function noopAction() {
   return CardService.newActionResponseBuilder().build();
 }
 
+/** True when an env.gs asset constant holds a URL (they default to ""). */
+function hasUrl(value) {
+  return typeof value === "string" && value.trim() !== "";
+}
+
+/**
+ * Home card layout from the CYB4-2596 mock ("Chip Reporting Panel"). Gmail
+ * draws a divider between card sections, and the mock has none in its body,
+ * so the whole body is ONE section; the version + language row is a second
+ * section, whose divider stands in for the mock's footer border.
+ * Everything is native CardService widgets (no rendered images): CardService
+ * has no font sizes, background fills or full-width buttons, so those parts
+ * of the mock are not matched (see README "Home panel").
+ */
+var HOME_TEXT_COLOR = "#1B1F3B";   // mock body text
+
+function homeText(html) {
+  return CardService.newTextParagraph()
+    .setText('<font color="' + HOME_TEXT_COLOR + '">' + html + "</font>");
+}
+
+/**
+ * "Hi, I'm Chip." block as text: the blue squirrel is a small icon beside
+ * the bold greeting (the greeting alone without CHIP_IMAGE_URL), then the
+ * CYB4-3070 copy: "Let's help keep your school safe." and the bold report
+ * prompt.
+ */
+function addChipIntro(section) {
+  // No Columns (Gmail drew them blank): the squirrel is the greeting's icon.
+  var greeting = CardService.newDecoratedText()
+    .setText('<font color="' + HOME_TEXT_COLOR + '"><b>' + t("home.chipGreeting") + "</b></font>")
+    .setWrapText(true);
+  if (hasUrl(CHIP_IMAGE_URL)) {
+    greeting.setStartIcon(
+      CardService.newIconImage().setIconUrl(CHIP_IMAGE_URL.trim()).setAltText(t("home.chipAlt"))
+    );
+  }
+  section.addWidget(greeting);
+
+  section
+    .addWidget(homeText(t("home.safeSchool")))
+    .addWidget(homeText("<b>" + t("home.reportPrompt") + "</b>"));
+}
+
+/**
+ * "CyberNut overview" text link (CYB4-3070). Gmail add-ons cannot play video,
+ * so the link opens OVERVIEW_VIDEO_URL in a new tab. Nothing is added until
+ * OVERVIEW_VIDEO_URL is set.
+ */
+function addOverviewLink(section) {
+  if (!hasUrl(OVERVIEW_VIDEO_URL)) return;
+  section.addWidget(
+    CardService.newTextParagraph().setText(
+      '<a href="' + OVERVIEW_VIDEO_URL.trim() + '">' + t("home.overviewLink") + "</a>"
+    )
+  );
+}
+
+/**
+ * One of the two home buttons, as a native Gmail button: Report Email filled
+ * in the mock's red, Learn more outlined. (CardService buttons
+ * can't be full width or take a border colour.)
+ */
+function homeButton(label, action, filled) {
+  var button = CardService.newTextButton()
+    .setText(label)
+    .setOnClickAction(action);
+  return filled
+    ? button.setTextButtonStyle(CardService.TextButtonStyle.FILLED).setBackgroundColor("#C9402F")
+    : button.setTextButtonStyle(CardService.TextButtonStyle.OUTLINED);
+}
+
+/**
+ * The language button ("【EN】 English  ⌄"). Always clickable, like the old
+ * "Onboarding Tutorial" footer button: it runs showLanguagePicker(), which
+ * opens the language page with every language as a radio button (with one
+ * language, the list has just that one). Until v 2.5.12 it was disabled in that case, and
+ * Gmail greyed it out, which read as broken.
+ */
+function homeLanguageButton(ctx) {
+  return CardService.newTextButton()
+    .setText(localeOptionLabel(ctx.locale) + "  ⌄")
+    .setTextButtonStyle(CardService.TextButtonStyle.OUTLINED)
+    .setDisabled(false)
+    .setOnClickAction(CardService.newAction().setFunctionName("showLanguagePicker"));
+}
+
+/**
+ * Invisible padding after the version in the home card's pinned footer, per
+ * language, to move the version left of the language button. Same trick as
+ * VERSION_FOOTER_PADDING (report cards): Gmail keeps both footer buttons
+ * together on the right, so the padding widens the version button leftwards.
+ * Limit: label + padding ~124px stays on one row in Gmail; ~140px wraps.
+ * #53 (v 2.5.8) used en 6 / es 5 / ar 10 (+ 1 thin) and was one row only
+ * because the button was disabled there (one language), so it had no "  ⌄"
+ * (~16px narrower). In v 2.5.13 the button always shows "  ⌄" and those
+ * values wrapped (version above the button). v 2.5.14 took 5 nbsp off
+ * (en 1, es 0, ar 5) and was one row; v 2.5.15 adds 3 back (~11.7px) to
+ * move the version as far left as fits, between the two:
+ *   en  "【EN】 English  ⌄"  -> 4 + 1 thin
+ *   es  "【ES】 Español  ⌄"  -> 3 + 1 thin
+ *   ar  "【AR】 العربية  ⌄"   -> 8 + 1 thin
+ * Gmail can't put the version in the left corner (it keeps both footer
+ * buttons on the right); +5 over v 2.5.14 wrapped, so +3 is near the edge.
+ * If a language wraps, go back to the v 2.5.14 value for it.
+ * DO NOT raise these further: v 2.5.9 - v 2.5.11 and v 2.5.13 wrapped the footer
+ * onto two rows (#57 reverted #56). If a language wraps, take one nbsp off
+ * (docs/runbooks/home-panel-footer.md).
+ */
+var HOME_FOOTER_PADDING = {
+  en: { nbsp: 4, thin: 1 },
+  es: { nbsp: 3, thin: 1 },
+  ar: { nbsp: 8, thin: 1 },
+};
+
+function homeFooterPadding(locale) {
+  var pad = HOME_FOOTER_PADDING[baseLanguage(locale || "en")] || { nbsp: 0, thin: 0 };
+  return "\u00a0".repeat(pad.nbsp) + "\u2009".repeat(pad.thin);
+}
+
+/**
+ * Pinned footer (always at the bottom of the panel, Spam included): the
+ * version on the left, the language button ("【EN】 English  ⌄") on the
+ * right. A fixed footer only takes buttons, so the version is a disabled
+ * borderless button (Gmail greys it, which is the look we want), the same as
+ * onboardingFooter() on the report cards. Clicking the language button runs
+ * showLanguagePicker(), which opens the language page (radio button list).
+ */
+function homeFixedFooter(ctx) {
+  return CardService.newFixedFooter()
+    .setPrimaryButton(homeLanguageButton(ctx))
+    .setSecondaryButton(
+      CardService.newTextButton()
+        .setText(version + homeFooterPadding(ctx.locale) + "\u2060")
+        .setTextButtonStyle(CardService.TextButtonStyle.BORDERLESS)
+        .setDisabled(true)
+        .setOnClickAction(CardService.newAction().setFunctionName("noopAction"))
+    );
+}
+
+/**
+ * Language button: opens the language page (a pushed card, so Gmail shows
+ * its back arrow) listing every language as a radio button, and nothing
+ * else (no version line since v 2.5.17). Ticking a language runs
+ * onLanguageChange(), which saves it and returns to the home card
+ * (popToRoot) redrawn in that language.
+ */
+async function showLanguagePicker(e) {
+  console.log('showLanguagePicker|called!');
+  try {
+    const ctx = await getLanguageContext(e);
+    // Always the language list, even with one language (it then lists just
+    // that one). The log says why there's no choice, see
+    // docs/runbooks/home-panel-footer.md.
+    if (!buildLanguageSelector(ctx)) {
+      console.log('showLanguagePicker|single language|', { offered: ctx.options, hasIdentity: Boolean(ctx.identity) });
+    }
+    const selector = buildLanguageSelector(ctx, true);
+    var section = CardService.newCardSection();
+    if (selector) section.addWidget(selector);
+    var card = CardService.newCardBuilder().addSection(section).build();
+    return CardService.newActionResponseBuilder()
+      .setNavigation(CardService.newNavigation().pushCard(card))
+      .build();
+  } catch (error) {
+    console.log('showLanguagePicker|error|caught!', error.stack);
+    await callErrorReportingApi(error.stack, " ");
+    return buildErrorCard(error.messageCode, error.messageParams);
+  }
+}
+
 /**
  * The home card itself, with no telemetry side effects: HomePage() wraps it
- * for the trigger, and the language dropdown redraws it after a switch.
+ * for the trigger and onLanguageChange() redraws it after a switch. Layout
+ * follows the CYB4-3070 design (see README "Home panel"): one body section
+ * (Chip, overview link, Learn more, Report Email) and a pinned footer with
+ * the version and the language button.
  */
 async function buildHomeCard(e) {
   const ctx = await getLanguageContext(e);
 
-  var reportButton = CardService.newTextButton()
-    .setText(t("home.reportButton"))
-    .setTextButtonStyle(CardService.TextButtonStyle.FILLED)
-    .setBackgroundColor("#D83025")
-    .setOnClickAction(reportAction("handleStep1", eventMessageId(e)));
+  var body = CardService.newCardSection();
+  addChipIntro(body);
+  addOverviewLink(body);
 
-  var builder = CardService.newCardBuilder();
+  body.addWidget(homeButton(t("home.learnMore"), CardService.newAction().setFunctionName("openLearnAddonLink"), false));
+  // Report Email carries the message id forward for Split Pane (CYB2-1457).
+  if (e) body.addWidget(homeButton(t("home.reportButton"), reportAction("handleStep1", eventMessageId(e)), true));
 
-  // Language dropdown first, at the top of the card.
-  const languageSelector = buildLanguageSelector(ctx);
-  if (languageSelector) {
-    builder.addSection(CardService.newCardSection().addWidget(languageSelector));
-  }
-
-  builder.addSection(
-    CardService.newCardSection()
-      .setCollapsible(false)
-      .setNumUncollapsibleWidgets(1)
-      .addWidget(CardService.newTextParagraph().setText(t("home.tagline")))
-  );
-
-  if (e) {
-    builder.addSection(CardService.newCardSection().addWidget(reportButton));
-  }
-
-  builder.setFixedFooter(onboardingFooter());
-  return builder.build();
+  return CardService.newCardBuilder()
+    .addSection(body)
+    .setFixedFooter(homeFixedFooter(ctx))
+    .build();
 }
 
 async function HomePage(e) {
