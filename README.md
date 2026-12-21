@@ -118,8 +118,10 @@ card widgets (no rendered images), top to bottom:
    beside a bold "Hi, I'm Chip.", then "Let's help keep your school safe."
    and the bold "If an email looks phishy or suspicious, report it…"
    (`home.*` keys in `i18n.gs`).
-2. "CyberNut overview": a text link that opens `OVERVIEW_VIDEO_URL` in a new
-   tab (add-ons can't play video).
+2. "CyberNut overview": a text link that opens the training portal's
+   "How reporting works" page in a new tab, on the environment's training host
+   (`https://<trainingHost>/how-reporting-works`: `dev-training.cybernut.com`
+   in dev, `training.cybernut.com` in prod).
 3. **Learn more** (outlined; opens the training onboarding page, as the
    "Onboarding Tutorial" footer button did), then **Report Email** below it
    (only when an email is open; filled, the design's red `#C9402F`; it
@@ -147,13 +149,11 @@ in the mock.
 
 | Constant | Empty means |
 | --- | --- |
-| `OVERVIEW_VIDEO_URL` | The "CyberNut overview" link is hidden. |
 | `CHIP_IMAGE_URL` | "Hi, I'm Chip." shows without the squirrel. |
 
 The squirrel loads from the `dev` branch of this public repo (`assets/`), so
-it only shows while `dev` has `assets/chip.png`. The video is a temporary
-test video: the design leaves its destination TBD. Before prod: confirm the
-video and move the image to CyberNut's own storage.
+it only shows while `dev` has `assets/chip.png`. Before prod: move the image
+to CyberNut's own storage.
 
 **Gmail limits.** Add-ons only render Google's card widgets, so these parts
 of the mock are not matched:
@@ -163,8 +163,6 @@ of the mock are not matched:
   name).
 - **Language dropdown in the footer:** a fixed footer only takes buttons, so
   the footer has a language button and the language list is on the language page.
-- **Video:** it cannot play inside Gmail (no video widget or iframe), so
-  the "CyberNut overview" link opens it in a new tab.
 
 ## Report flow: account settings (step 2)
 
