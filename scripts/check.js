@@ -91,7 +91,7 @@ if (loaded) {
   if (pickerStart < 0 || /\bversion\b/.test(pickerFn.replace(/\/\/.*$/gm, ""))) fail("code.gs: showLanguagePicker must not show the version (see docs/runbooks/home-panel-footer.md)");
 
   // 4b. home panel asset URLs (env.gs): empty, or https
-  for (const k of ["OVERVIEW_VIDEO_URL", "CHIP_IMAGE_URL"]) {
+  for (const k of ["CHIP_IMAGE_URL"]) {
     const v = sandbox[k];
     if (typeof v !== "string") fail(`env.gs: ${k} must be a string ("" when unset)`);
     else if (v.trim() !== "" && !/^https:\/\/\S+$/.test(v.trim())) fail(`env.gs: ${k} must be empty or an https URL, got ${v}`);
@@ -101,6 +101,18 @@ if (loaded) {
   const envs = Object.keys(sandbox.ENVIRONMENTS);
   const shape = (o) => JSON.stringify(Object.keys(o).sort());
   const regionShape = (cfg) => JSON.stringify(Object.keys(cfg.regions).sort());
+  // "CyberNut overview" opens each environment's own training page
+  const cardService = sandbox.CardService;
+  for (const name of envs) {
+    let html = "";
+    sandbox.currentEnvMemo = sandbox.ENVIRONMENTS[name];
+    sandbox.CardService = { newTextParagraph: () => ({ setText: (h) => { html = h; return {}; } }) };
+    sandbox.addOverviewLink({ addWidget() {} });
+    const want = `href="https://${sandbox.ENVIRONMENTS[name].trainingHost}/how-reporting-works"`;
+    if (!html.includes(want)) fail(`addOverviewLink (${name}): expected ${want}, got ${html}`);
+  }
+  sandbox.CardService = cardService;
+  sandbox.currentEnvMemo = null;
   for (const name of envs) {
     const cfg = sandbox.ENVIRONMENTS[name];
     if (shape(cfg) !== shape(sandbox.ENVIRONMENTS.prod)) fail(`ENVIRONMENTS.${name}: keys differ from prod`);

@@ -71,15 +71,9 @@ var DEFAULT_ENV = "prod";
  * (scripts/check.js). Images are loaded by Gmail, not UrlFetchApp, so they
  * need no whitelist entry.
  *
- *   OVERVIEW_VIDEO_URL  Opened in a new tab by the "CyberNut overview" link
- *                       (CYB4-3070; Gmail can't play video in the panel).
- *                       Empty hides the link.
  *   CHIP_IMAGE_URL      Chip the squirrel beside "Hi, I'm Chip.". Empty
  *                       shows the greeting without the image.
  */
-// TEMP test video (CyberNut "Introducing Advanced Threat Search"): the design
-// leaves the overview destination TBD. Confirm it before prod.
-var OVERVIEW_VIDEO_URL = "https://www.youtube.com/watch?v=dHMQR2qz5Ow";
 // Chip (160x170 PNG in assets/), served from this repo's dev branch, so it
 // shows once this is merged into dev. Move to CyberNut's own storage before prod.
 var CHIP_IMAGE_URL = "https://raw.githubusercontent.com/Project-CyberNut/google-addon/dev/assets/chip.png";
