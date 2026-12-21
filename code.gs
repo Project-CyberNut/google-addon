@@ -509,15 +509,13 @@ function addChipIntro(section) {
 }
 
 /**
- * "CyberNut overview" text link (CYB4-3070). Gmail add-ons cannot play video,
- * so the link opens OVERVIEW_VIDEO_URL in a new tab. Nothing is added until
- * OVERVIEW_VIDEO_URL is set.
+ * "CyberNut overview" text link (CYB4-3070). Opens the training portal's
+ * "How reporting works" page for the active environment in a new tab.
  */
 function addOverviewLink(section) {
-  if (!hasUrl(OVERVIEW_VIDEO_URL)) return;
   section.addWidget(
     CardService.newTextParagraph().setText(
-      '<a href="' + OVERVIEW_VIDEO_URL.trim() + '">' + t("home.overviewLink") + "</a>"
+      '<a href="https://' + env().trainingHost + '/how-reporting-works">' + t("home.overviewLink") + "</a>"
     )
   );
 }
