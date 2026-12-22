@@ -63,7 +63,7 @@ var MESSAGES = {
     },
     home: {
       chipGreeting: "Hi, I'm Chip.",
-      chipAlt: "Chip, the blue squirrel",
+      chipGreetingImage: "chip-greeting-en.png",
       safeSchool: "Let's help keep your school safe.",
       reportPrompt: "If an email looks phishy or suspicious, report it. It's always better to be safe than sorry.",
       overviewLink: "CyberNut overview",
@@ -108,7 +108,7 @@ var MESSAGES = {
     },
     home: {
       chipGreeting: "Hola, soy Chip.",
-      chipAlt: "Chip, la ardilla azul",
+      chipGreetingImage: "chip-greeting-es.png",
       safeSchool: "Ayudemos a mantener segura tu escuela.",
       reportPrompt: "Si un correo parece sospechoso o de phishing, repórtalo. Siempre es mejor prevenir que lamentar.",
       overviewLink: "Presentación de CyberNut",
@@ -153,7 +153,7 @@ var MESSAGES = {
     },
     home: {
       chipGreeting: "مرحبًا، أنا تشيب.",
-      chipAlt: "تشيب، السنجاب الأزرق",
+      chipGreetingImage: "chip-greeting-ar.png",
       safeSchool: "لنساعد معًا في الحفاظ على أمان مدرستك.",
       reportPrompt: "إذا بدا لك بريد إلكتروني مشبوهًا أو احتياليًا، فأبلغ عنه. الحذر دائمًا أفضل من الندم.",
       overviewLink: "نظرة عامة على CyberNut",
