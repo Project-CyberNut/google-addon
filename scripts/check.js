@@ -59,8 +59,12 @@ if (loaded) {
     const keys = new Set(flat(sandbox.MESSAGES[code]));
     for (const k of en) if (!keys.has(k)) fail(`MESSAGES.${code}: missing key ${k}`);
     for (const k of keys) if (!en.has(k)) fail(`MESSAGES.${code}: key ${k} not in en`);
+    const chip = sandbox.MESSAGES[code].home.chipGreetingImage;
+    if (!fs.existsSync(path.join(ROOT, "assets", String(chip)))) fail(`MESSAGES.${code}: assets/${chip} does not exist`);
     const pad = sandbox.VERSION_FOOTER_PADDING[sandbox.baseLanguage(code)];
     if (!pad || !Number.isInteger(pad.nbsp) || !Number.isInteger(pad.thin)) fail(`MESSAGES.${code}: no VERSION_FOOTER_PADDING entry in code.gs`);
+    const homePad = sandbox.HOME_FOOTER_PADDING[sandbox.baseLanguage(code)];
+    if (!homePad || !Number.isInteger(homePad.nbsp) || !Number.isInteger(homePad.thin)) fail(`MESSAGES.${code}: no HOME_FOOTER_PADDING entry in code.gs`);
   }
   const used = new Set();
   for (const f of sources) for (const m of read(f).matchAll(/\bt\("([^"]+)"/g)) used.add(m[1]);
@@ -79,10 +83,38 @@ if (loaded) {
     });
   }
 
+  // 3b. language page: radio list only, no version line
+  const i18nSrc = read("i18n.gs");
+  const selectorFn = i18nSrc.slice(i18nSrc.indexOf("function buildLanguageSelector"), i18nSrc.indexOf("async function onLanguageChange"));
+  if (!/SelectionInputType\.RADIO_BUTTON/.test(selectorFn)) fail("i18n.gs: buildLanguageSelector must use SelectionInputType.RADIO_BUTTON (see docs/runbooks/home-panel-footer.md)");
+  const codeSrc = read("code.gs");
+  const pickerStart = codeSrc.indexOf("async function showLanguagePicker");
+  const pickerFn = codeSrc.slice(pickerStart, codeSrc.indexOf("\n}\n", pickerStart));
+  if (pickerStart < 0 || /\bversion\b/.test(pickerFn.replace(/\/\/.*$/gm, ""))) fail("code.gs: showLanguagePicker must not show the version (see docs/runbooks/home-panel-footer.md)");
+
+  // 4b. home panel asset URLs (env.gs): empty, or https
+  for (const k of ["CHIP_IMAGES_BASE_URL"]) {
+    const v = sandbox[k];
+    if (typeof v !== "string") fail(`env.gs: ${k} must be a string ("" when unset)`);
+    else if (v.trim() !== "" && !/^https:\/\/\S+$/.test(v.trim())) fail(`env.gs: ${k} must be empty or an https URL, got ${v}`);
+  }
+
   // 5. environments
   const envs = Object.keys(sandbox.ENVIRONMENTS);
   const shape = (o) => JSON.stringify(Object.keys(o).sort());
   const regionShape = (cfg) => JSON.stringify(Object.keys(cfg.regions).sort());
+  // "CyberNut overview" opens each environment's own training page
+  const cardService = sandbox.CardService;
+  for (const name of envs) {
+    let html = "";
+    sandbox.currentEnvMemo = sandbox.ENVIRONMENTS[name];
+    sandbox.CardService = { newTextParagraph: () => ({ setText: (h) => { html = h; return {}; } }) };
+    sandbox.addOverviewLink({ addWidget() {} });
+    const want = `href="https://${sandbox.ENVIRONMENTS[name].trainingHost}/how-reporting-works"`;
+    if (!html.includes(want)) fail(`addOverviewLink (${name}): expected ${want}, got ${html}`);
+  }
+  sandbox.CardService = cardService;
+  sandbox.currentEnvMemo = null;
   for (const name of envs) {
     const cfg = sandbox.ENVIRONMENTS[name];
     if (shape(cfg) !== shape(sandbox.ENVIRONMENTS.prod)) fail(`ENVIRONMENTS.${name}: keys differ from prod`);
