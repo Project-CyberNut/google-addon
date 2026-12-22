@@ -486,22 +486,19 @@ function homeText(html) {
 }
 
 /**
- * "Hi, I'm Chip." block as text: the blue squirrel is a small icon beside
- * the bold greeting (the greeting alone without CHIP_IMAGE_URL), then the
+ * "Hi, I'm Chip." as an image per language, because Gmail draws icons at a
+ * fixed ~24px (plain bold text without CHIP_IMAGES_BASE_URL), then the
  * CYB4-3070 copy: "Let's help keep your school safe." and the bold report
  * prompt.
  */
 function addChipIntro(section) {
-  // No Columns (Gmail drew them blank): the squirrel is the greeting's icon.
-  var greeting = CardService.newDecoratedText()
-    .setText('<font color="' + HOME_TEXT_COLOR + '"><b>' + t("home.chipGreeting") + "</b></font>")
-    .setWrapText(true);
-  if (hasUrl(CHIP_IMAGE_URL)) {
-    greeting.setStartIcon(
-      CardService.newIconImage().setIconUrl(CHIP_IMAGE_URL.trim()).setAltText(t("home.chipAlt"))
-    );
-  }
-  section.addWidget(greeting);
+  section.addWidget(
+    hasUrl(CHIP_IMAGES_BASE_URL)
+      ? CardService.newImage()
+          .setImageUrl(CHIP_IMAGES_BASE_URL.trim() + t("home.chipGreetingImage"))
+          .setAltText(t("home.chipGreeting"))
+      : homeText("<b>" + t("home.chipGreeting") + "</b>")
+  );
 
   section
     .addWidget(homeText(t("home.safeSchool")))

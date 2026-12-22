@@ -71,12 +71,13 @@ var DEFAULT_ENV = "prod";
  * (scripts/check.js). Images are loaded by Gmail, not UrlFetchApp, so they
  * need no whitelist entry.
  *
- *   CHIP_IMAGE_URL      Chip the squirrel beside "Hi, I'm Chip.". Empty
- *                       shows the greeting without the image.
+ *   CHIP_IMAGES_BASE_URL  Folder (ending in /) of the "Hi, I'm Chip." images,
+ *                         one per language (home.chipGreetingImage in i18n.gs).
+ *                         Empty shows the greeting as plain text.
  */
-// Chip (160x170 PNG in assets/), served from this repo's dev branch, so it
-// shows once this is merged into dev. Move to CyberNut's own storage before prod.
-var CHIP_IMAGE_URL = "https://raw.githubusercontent.com/Project-CyberNut/google-addon/dev/assets/chip.png";
+// assets/ on this repo's dev branch, so new images show once merged into dev.
+// Move to CyberNut's own storage before prod.
+var CHIP_IMAGES_BASE_URL = "https://raw.githubusercontent.com/Project-CyberNut/google-addon/dev/assets/";
 
 /** Memoised per execution. */
 var currentEnvMemo = null;

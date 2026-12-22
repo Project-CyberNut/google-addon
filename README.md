@@ -25,8 +25,8 @@ Actions does both on every merge.
 
 ```bash
 npm test              # syntax, catalogue parity, no hard-coded hosts, whitelist coverage
-npm run build:dev     # -> dist/dev   (build.gs with BUILD_ENV="dev",  manifest named "Cybernut Dev")
-npm run build:prod    # -> dist/prod  (build.gs with BUILD_ENV="prod", manifest named "CyberNut Reporting Tool")
+npm run build:dev     # -> dist/dev   (build.gs with BUILD_ENV="dev",  manifest named "Suspicious Email Reporting Tool")
+npm run build:prod    # -> dist/prod  (build.gs with BUILD_ENV="prod", manifest named "Suspicious Email Reporting Tool")
 npm run push:dev      # build + clasp push to the dev project (needs clasp login + script id)
 npm run push:prod
 ```
@@ -102,8 +102,8 @@ host, and the unification platform base URLs.
 
 The build generates each environment's `urlFetchWhitelist` from
 `environmentFetchPrefixes()` in `env.gs`, so code and manifest cannot drift,
-and sets `addOns.common.name` per environment ("CyberNut Reporting Tool" /
-"Cybernut Dev"). The repo's `Appscript.json` is the template.
+and sets `addOns.common.name`, the panel's header title ("Suspicious Email
+Reporting Tool" in both). The repo's `Appscript.json` is the template.
 
 Run `debugEnvironment()` from the editor to log the active environment and
 every URL it will fetch.
@@ -112,10 +112,10 @@ every URL it will fetch.
 
 The home card (`buildHomeCard()` in `code.gs`) follows the "Add-on (Gmail
 and Outlook)" design attached to CYB4-3070, built only from native Gmail
-card widgets (no rendered images), top to bottom:
+card widgets (one rendered image, the greeting), top to bottom:
 
-1. Chip block as text: the blue squirrel (`CHIP_IMAGE_URL`) as a small icon
-   beside a bold "Hi, I'm Chip.", then "Let's help keep your school safe."
+1. Chip block: the blue squirrel at 57x60 (design: 72x76) beside a 26px
+   "Hi, I'm Chip." (`assets/chip-greeting-<lang>.png`), then as text "Let's help keep your school safe."
    and the bold "If an email looks phishy or suspicious, report it…"
    (`home.*` keys in `i18n.gs`).
 2. "CyberNut overview": a text link that opens the training portal's
@@ -149,15 +149,18 @@ in the mock.
 
 | Constant | Empty means |
 | --- | --- |
-| `CHIP_IMAGE_URL` | "Hi, I'm Chip." shows without the squirrel. |
+| `CHIP_IMAGES_BASE_URL` | "Hi, I'm Chip." shows as text without the squirrel. |
 
-The squirrel loads from the `dev` branch of this public repo (`assets/`), so
-it only shows while `dev` has `assets/chip.png`. Before prod: move the image
-to CyberNut's own storage.
+The greeting is an image because Gmail draws a widget's icon at a fixed ~24px.
+Each PNG is 600x128 (300x64 at 2x; Gmail fits it to the panel width) and holds
+the text, so a new language or a changed `home.chipGreeting` needs a new image;
+`npm test` fails if a language's file is missing. They load from the `dev`
+branch of this public repo (`assets/`), so a new image only shows once it is
+merged into `dev`. Before prod: move them to CyberNut's own storage.
 
 **Gmail limits.** Add-ons only render Google's card widgets, so these parts
 of the mock are not matched:
-- **Styling:** no font sizes (the 26px heading is bold body text), no
+- **Styling:** no font sizes (so the 26px greeting is an image), no
   background fills (no light blue Chip box), no full-width buttons or border
   colours. The blue header bar title is Gmail's own (it shows the add-on
   name).

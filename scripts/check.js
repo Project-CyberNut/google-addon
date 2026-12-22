@@ -59,6 +59,8 @@ if (loaded) {
     const keys = new Set(flat(sandbox.MESSAGES[code]));
     for (const k of en) if (!keys.has(k)) fail(`MESSAGES.${code}: missing key ${k}`);
     for (const k of keys) if (!en.has(k)) fail(`MESSAGES.${code}: key ${k} not in en`);
+    const chip = sandbox.MESSAGES[code].home.chipGreetingImage;
+    if (!fs.existsSync(path.join(ROOT, "assets", String(chip)))) fail(`MESSAGES.${code}: assets/${chip} does not exist`);
     const pad = sandbox.VERSION_FOOTER_PADDING[sandbox.baseLanguage(code)];
     if (!pad || !Number.isInteger(pad.nbsp) || !Number.isInteger(pad.thin)) fail(`MESSAGES.${code}: no VERSION_FOOTER_PADDING entry in code.gs`);
     const homePad = sandbox.HOME_FOOTER_PADDING[sandbox.baseLanguage(code)];
@@ -91,7 +93,7 @@ if (loaded) {
   if (pickerStart < 0 || /\bversion\b/.test(pickerFn.replace(/\/\/.*$/gm, ""))) fail("code.gs: showLanguagePicker must not show the version (see docs/runbooks/home-panel-footer.md)");
 
   // 4b. home panel asset URLs (env.gs): empty, or https
-  for (const k of ["CHIP_IMAGE_URL"]) {
+  for (const k of ["CHIP_IMAGES_BASE_URL"]) {
     const v = sandbox[k];
     if (typeof v !== "string") fail(`env.gs: ${k} must be a string ("" when unset)`);
     else if (v.trim() !== "" && !/^https:\/\/\S+$/.test(v.trim())) fail(`env.gs: ${k} must be empty or an https URL, got ${v}`);
