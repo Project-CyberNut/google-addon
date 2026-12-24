@@ -607,12 +607,18 @@ async function handleStep1(e) {
       let campaignVersion = null;
       let isV2Campaign = false;
       let verifyFailed = false;
+      // A bounce or reply to a simulation has its own Message-ID; verify finds the
+      // simulation through the thread headers and returns its id as matchedId.
+      let reportMessageId = StatusMessage;
       try {
         const verifyResponse = await verifyDomain(message_google, StatusMessage, reg, to);
         isVerifiedDomain = verifyResponse.messageExists;
+        if (isVerifiedDomain === true && typeof verifyResponse.matchedId === "string" && verifyResponse.matchedId) {
+          reportMessageId = verifyResponse.matchedId;
+        }
         campaignVersion = verifyResponse.campaignVersion;
         isV2Campaign = verifyResponse.isV2Campaign === true;
-        console.log('handleStep1|verifyResponse|', { isVerifiedDomain, campaignVersion, isV2Campaign });
+        console.log('handleStep1|verifyResponse|', { isVerifiedDomain, campaignVersion, isV2Campaign, reportMessageId });
         await callErrorReportingApi("Is Verified Domain " + isVerifiedDomain + " campaignVersion " + campaignVersion + " isV2Campaign " + isV2Campaign, bodyHtml);
       } catch (e) {
         verifyFailed = true;
@@ -634,7 +640,7 @@ async function handleStep1(e) {
       const linkurl = foundReportUrl(e);
       console.log('handleStep1|linkurl|', { linkurl });
 
-      var encodedMessageId = encodeURIComponent(StatusMessage);
+      var encodedMessageId = encodeURIComponent(reportMessageId);
 
       if (campaignVersion === "v2" && isV2Campaign) {
         var redirectUrl = `https://${env().trainingHost}/report?messageid=${encodedMessageId}&region=${reg}${langParam()}`;
