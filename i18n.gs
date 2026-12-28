@@ -70,7 +70,6 @@ var MESSAGES = {
       overviewLink: "CyberNut overview",
       learnMore: "Learn more",
       reportButton: "Report Email",
-      onboardingButton: "Onboarding Tutorial",
     },
     error: {
       generic: "There was an error in completing your action, for escalation / faster resolution you can contact us at support@cybernut.com",
@@ -116,7 +115,6 @@ var MESSAGES = {
       overviewLink: "Presentación de CyberNut",
       learnMore: "Más información",
       reportButton: "Reportar correo",
-      onboardingButton: "Tutorial de inicio",
     },
     error: {
       generic: "Se produjo un error al completar tu acción. Para escalar el caso o una resolución más rápida, contáctanos en support@cybernut.com",
@@ -162,7 +160,6 @@ var MESSAGES = {
       overviewLink: "نظرة عامة على CyberNut",
       learnMore: "اعرف المزيد",
       reportButton: "الإبلاغ عن البريد",
-      onboardingButton: "الدرس التمهيدي",
     },
     error: {
       generic: "حدث خطأ أثناء إكمال الإجراء. للتصعيد أو للحصول على حل أسرع، تواصل معنا عبر support@cybernut.com",

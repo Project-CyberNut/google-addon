@@ -407,28 +407,27 @@ function buildErrorCard(code, params) {
 }
 
 /**
- * Invisible padding after the footer's version label, per catalogue, so the
- * version text sits ~37px from the card's left edge in every language.
+ * Invisible padding after the footer's version label, per catalogue, to move
+ * the version towards the card's left edge.
  * Gmail keeps both footer buttons together on the right and CardService has no
  * alignment setting, so the padding widens the version button leftwards
  * instead; one step too many wraps the version onto its own line. It is built
  * from no-break spaces (3.9px at the sidebar's 14px Arial) and thin spaces
- * (2.8px) for the last few px. The room depends on the onboarding label's
- * width, so each entry is measured in the Gmail web sidebar:
- *   en  "Onboarding Tutorial"  label 121px  -> 4 + 1 thin, text at ~37px
- *   es  "Tutorial de inicio"   label ~100px -> 9 + 1 thin, text at ~39px
- *   ar  "الدرس التمهيدي"       label 69px   -> 18,         text at ~38px
- * The label plus padding must stay under ~140px, or the row wraps even with
- * no padding ("Tutorial de introducción" was 143px). A new catalogue or label
- * needs an entry here (scripts/check.js enforces one).
+ * (2.8px). The room depends on the "Learn more" label's width:
+ *   en  "Learn more"        label 72px  -> 13, total ~122px
+ *   es  "Más información"   label 103px -> 5,  total ~122px
+ *   ar  "اعرف المزيد"       label 58px  -> 16, total ~121px
+ * Keep label plus padding under ~124px, as in HOME_FOOTER_PADDING: the old
+ * "Onboarding Tutorial" values came to ~139px and wrapped in v 2.5.24. A new
+ * catalogue or label needs an entry here (scripts/check.js enforces one).
  */
 var VERSION_FOOTER_PADDING = {
-  en: { nbsp: 4, thin: 1 },
-  es: { nbsp: 9, thin: 1 },
-  ar: { nbsp: 18, thin: 0 },
+  en: { nbsp: 13, thin: 0 },
+  es: { nbsp: 5, thin: 0 },
+  ar: { nbsp: 16, thin: 0 },
 };
 
-/** Padding for the catalogue the onboarding label renders from: English when we ship no copy for the language. */
+/** Padding for the catalogue the "Learn more" label renders from: English when we ship no copy for the language. */
 function versionFooterPadding() {
   var lang = catalogueFor(currentLang()) ? baseLanguage(currentLang()) : DEFAULT_LOCALE;
   var pad = VERSION_FOOTER_PADDING[lang] || { nbsp: 0, thin: 0 };
@@ -436,7 +435,7 @@ function versionFooterPadding() {
 }
 
 /**
- * Onboarding button, with the add-on version at the far left. A fixed footer
+ * "Learn more" button, with the add-on version to its left. A fixed footer
  * only holds buttons, so the version is a disabled borderless secondary button.
  * The word joiner (U+2060) ends the label so a trim cannot strip the padding.
  */
@@ -444,7 +443,7 @@ function onboardingFooter() {
   return CardService.newFixedFooter()
     .setPrimaryButton(
       CardService.newTextButton()
-        .setText(t("home.onboardingButton"))
+        .setText(t("home.learnMore"))
         .setDisabled(false)
         .setOnClickAction(
           CardService.newAction().setFunctionName("openLearnAddonLink")
