@@ -531,7 +531,8 @@ function homeButton(label, action, filled) {
 }
 
 /**
- * The language button ("【EN】 English  ⌄"). Always clickable, like the old
+ * The language button ("【EN】 English  ▾"; "⌄" sat below the text line until
+ * v 2.5.25, "▾" is centred on it and as wide). Always clickable, like the old
  * "Onboarding Tutorial" footer button: it runs showLanguagePicker(), which
  * opens the language page with every language as a radio button (with one
  * language, the list has just that one). Until v 2.5.12 it was disabled in that case, and
@@ -539,7 +540,7 @@ function homeButton(label, action, filled) {
  */
 function homeLanguageButton(ctx) {
   return CardService.newTextButton()
-    .setText(localeOptionLabel(ctx.locale) + "  ⌄")
+    .setText(localeOptionLabel(ctx.locale) + "  ▾")
     .setTextButtonStyle(CardService.TextButtonStyle.OUTLINED)
     .setDisabled(false)
     .setOnClickAction(CardService.newAction().setFunctionName("showLanguagePicker"));
@@ -580,7 +581,7 @@ function homeFooterPadding(locale) {
 
 /**
  * Pinned footer (always at the bottom of the panel, Spam included): the
- * version on the left, the language button ("【EN】 English  ⌄") on the
+ * version on the left, the language button ("【EN】 English  ▾") on the
  * right. A fixed footer only takes buttons, so the version is a disabled
  * borderless button (Gmail greys it, which is the look we want), the same as
  * onboardingFooter() on the report cards. Clicking the language button runs
@@ -655,9 +656,12 @@ async function buildHomeCard(e) {
   addChipIntro(body);
   addOverviewLink(body);
 
-  body.addWidget(homeButton(t("home.learnMore"), CardService.newAction().setFunctionName("openLearnAddonLink"), false));
+  // One row; Gmail moves the second button down by itself when a language's labels don't fit.
+  const buttons = CardService.newButtonSet()
+    .addButton(homeButton(t("home.learnMore"), CardService.newAction().setFunctionName("openLearnAddonLink"), false));
   // Report Email carries the message id forward for Split Pane (CYB2-1457).
-  if (e) body.addWidget(homeButton(t("home.reportButton"), reportAction("handleStep1", eventMessageId(e)), true));
+  if (e) buttons.addButton(homeButton(t("home.reportButton"), reportAction("handleStep1", eventMessageId(e)), true));
+  body.addWidget(buttons);
 
   return CardService.newCardBuilder()
     .addSection(body)

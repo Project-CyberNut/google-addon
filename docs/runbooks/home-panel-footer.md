@@ -3,7 +3,7 @@
 Covers the pinned footer on the home card (`homeFixedFooter()` in `code.gs`),
 pinned to the bottom of the panel (Spam included). It holds two buttons: the
 version on the left (a disabled, grey, borderless button) and the language
-button ("【EN】 English ⌄") on the right. Clicking the language button opens
+button ("【EN】 English ▾") on the right. Clicking the language button opens
 the language page (`showLanguagePicker()`), a pushed card listing every
 language as a radio button (current one ticked) and an **Apply** button.
 Ticking a language only selects it; Apply runs `onLanguageChange()`, which
