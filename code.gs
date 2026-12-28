@@ -407,28 +407,27 @@ function buildErrorCard(code, params) {
 }
 
 /**
- * Invisible padding after the footer's version label, per catalogue, so the
- * version text sits ~37px from the card's left edge in every language.
+ * Invisible padding after the footer's version label, per catalogue, to move
+ * the version towards the card's left edge.
  * Gmail keeps both footer buttons together on the right and CardService has no
  * alignment setting, so the padding widens the version button leftwards
  * instead; one step too many wraps the version onto its own line. It is built
  * from no-break spaces (3.9px at the sidebar's 14px Arial) and thin spaces
- * (2.8px) for the last few px. The room depends on the onboarding label's
- * width, so each entry is measured in the Gmail web sidebar:
- *   en  "Onboarding Tutorial"  label 121px  -> 4 + 1 thin, text at ~37px
- *   es  "Tutorial de inicio"   label ~100px -> 9 + 1 thin, text at ~39px
- *   ar  "الدرس التمهيدي"       label 69px   -> 18,         text at ~38px
- * The label plus padding must stay under ~140px, or the row wraps even with
- * no padding ("Tutorial de introducción" was 143px). A new catalogue or label
- * needs an entry here (scripts/check.js enforces one).
+ * (2.8px). The room depends on the "Learn more" label's width:
+ *   en  "Learn more"        label 72px  -> 13, total ~122px
+ *   es  "Más información"   label 103px -> 5,  total ~122px
+ *   ar  "اعرف المزيد"       label 58px  -> 16, total ~121px
+ * Keep label plus padding under ~124px, as in HOME_FOOTER_PADDING: the old
+ * "Onboarding Tutorial" values came to ~139px and wrapped in v 2.5.24. A new
+ * catalogue or label needs an entry here (scripts/check.js enforces one).
  */
 var VERSION_FOOTER_PADDING = {
-  en: { nbsp: 4, thin: 1 },
-  es: { nbsp: 9, thin: 1 },
-  ar: { nbsp: 18, thin: 0 },
+  en: { nbsp: 13, thin: 0 },
+  es: { nbsp: 5, thin: 0 },
+  ar: { nbsp: 16, thin: 0 },
 };
 
-/** Padding for the catalogue the onboarding label renders from: English when we ship no copy for the language. */
+/** Padding for the catalogue the "Learn more" label renders from: English when we ship no copy for the language. */
 function versionFooterPadding() {
   var lang = catalogueFor(currentLang()) ? baseLanguage(currentLang()) : DEFAULT_LOCALE;
   var pad = VERSION_FOOTER_PADDING[lang] || { nbsp: 0, thin: 0 };
@@ -436,7 +435,7 @@ function versionFooterPadding() {
 }
 
 /**
- * Onboarding button, with the add-on version at the far left. A fixed footer
+ * "Learn more" button, with the add-on version to its left. A fixed footer
  * only holds buttons, so the version is a disabled borderless secondary button.
  * The word joiner (U+2060) ends the label so a trim cannot strip the padding.
  */
@@ -444,7 +443,7 @@ function onboardingFooter() {
   return CardService.newFixedFooter()
     .setPrimaryButton(
       CardService.newTextButton()
-        .setText(t("home.onboardingButton"))
+        .setText(t("home.learnMore"))
         .setDisabled(false)
         .setOnClickAction(
           CardService.newAction().setFunctionName("openLearnAddonLink")
@@ -532,7 +531,8 @@ function homeButton(label, action, filled) {
 }
 
 /**
- * The language button ("【EN】 English  ⌄"). Always clickable, like the old
+ * The language button ("【EN】 English  ▾"; "⌄" sat below the text line until
+ * v 2.5.25, "▾" is centred on it and as wide). Always clickable, like the old
  * "Onboarding Tutorial" footer button: it runs showLanguagePicker(), which
  * opens the language page with every language as a radio button (with one
  * language, the list has just that one). Until v 2.5.12 it was disabled in that case, and
@@ -540,7 +540,7 @@ function homeButton(label, action, filled) {
  */
 function homeLanguageButton(ctx) {
   return CardService.newTextButton()
-    .setText(localeOptionLabel(ctx.locale) + "  ⌄")
+    .setText(localeOptionLabel(ctx.locale) + "  ▾")
     .setTextButtonStyle(CardService.TextButtonStyle.OUTLINED)
     .setDisabled(false)
     .setOnClickAction(CardService.newAction().setFunctionName("showLanguagePicker"));
@@ -581,7 +581,7 @@ function homeFooterPadding(locale) {
 
 /**
  * Pinned footer (always at the bottom of the panel, Spam included): the
- * version on the left, the language button ("【EN】 English  ⌄") on the
+ * version on the left, the language button ("【EN】 English  ▾") on the
  * right. A fixed footer only takes buttons, so the version is a disabled
  * borderless button (Gmail greys it, which is the look we want), the same as
  * onboardingFooter() on the report cards. Clicking the language button runs
@@ -601,10 +601,11 @@ function homeFixedFooter(ctx) {
 
 /**
  * Language button: opens the language page (a pushed card, so Gmail shows
- * its back arrow) listing every language as a radio button, and nothing
- * else (no version line since v 2.5.17). Ticking a language runs
- * onLanguageChange(), which saves it and returns to the home card
- * (popToRoot) redrawn in that language.
+ * its back arrow) with a title in the home card's text style, every language
+ * as a radio button and, when there is a choice, an Apply button (no version
+ * line since v 2.5.17). Apply runs onLanguageChange(), which saves the ticked
+ * language and returns to the home card (popToRoot) redrawn in it; the back
+ * arrow leaves the language unchanged.
  */
 async function showLanguagePicker(e) {
   console.log('showLanguagePicker|called!');
@@ -613,12 +614,23 @@ async function showLanguagePicker(e) {
     // Always the language list, even with one language (it then lists just
     // that one). The log says why there's no choice, see
     // docs/runbooks/home-panel-footer.md.
-    if (!buildLanguageSelector(ctx)) {
+    const hasChoice = Boolean(buildLanguageSelector(ctx));
+    if (!hasChoice) {
       console.log('showLanguagePicker|single language|', { offered: ctx.options, hasIdentity: Boolean(ctx.identity) });
     }
     const selector = buildLanguageSelector(ctx, true);
-    var section = CardService.newCardSection();
+    var section = CardService.newCardSection()
+      .addWidget(homeText("<b>" + t("common.languageSelectLabel") + "</b>"));
     if (selector) section.addWidget(selector);
+    if (hasChoice) {
+      section.addWidget(
+        CardService.newTextButton()
+          .setText(t("common.languageApply"))
+          .setTextButtonStyle(CardService.TextButtonStyle.FILLED)
+          .setBackgroundColor("#354CF0")
+          .setOnClickAction(CardService.newAction().setFunctionName("onLanguageChange"))
+      );
+    }
     var card = CardService.newCardBuilder().addSection(section).build();
     return CardService.newActionResponseBuilder()
       .setNavigation(CardService.newNavigation().pushCard(card))
@@ -644,9 +656,12 @@ async function buildHomeCard(e) {
   addChipIntro(body);
   addOverviewLink(body);
 
-  body.addWidget(homeButton(t("home.learnMore"), CardService.newAction().setFunctionName("openLearnAddonLink"), false));
+  // One row; Gmail moves the second button down by itself when a language's labels don't fit.
+  const buttons = CardService.newButtonSet()
+    .addButton(homeButton(t("home.learnMore"), CardService.newAction().setFunctionName("openLearnAddonLink"), false));
   // Report Email carries the message id forward for Split Pane (CYB2-1457).
-  if (e) body.addWidget(homeButton(t("home.reportButton"), reportAction("handleStep1", eventMessageId(e)), true));
+  if (e) buttons.addButton(homeButton(t("home.reportButton"), reportAction("handleStep1", eventMessageId(e)), true));
+  body.addWidget(buttons);
 
   return CardService.newCardBuilder()
     .addSection(body)

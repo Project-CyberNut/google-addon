@@ -123,18 +123,19 @@ card widgets (one rendered image, the greeting), top to bottom:
    (`https://<trainingHost>/how-reporting-works`: `dev-training.cybernut.com`
    in dev, `training.cybernut.com` in prod).
 3. **Learn more** (outlined; opens the training onboarding page, as the
-   "Onboarding Tutorial" footer button did), then **Report Email** below it
-   (only when an email is open; filled, the design's red `#C9402F`; it
+   "Onboarding Tutorial" footer button did), then **Report Email** beside it
+   (on the next line when a language's labels don't fit; only when an email is open; filled, the design's red `#C9402F`; it
    carries the message id forward for Split Pane). Both are Gmail buttons.
 4. Pinned footer, always at the bottom of the panel: the version (a
    disabled grey borderless button, as on the report cards) on the left and
-   the language button ("【EN】 English ⌄") on the right. A fixed footer only
+   the language button ("【EN】 English ▾") on the right. A fixed footer only
    takes Gmail buttons (no dropdown, text or image), so clicking the button
    (`showLanguagePicker()`) opens the language page: a pushed card with
    Gmail's back arrow listing every language as a radio button, the current
    one ticked (with one language offered, the list has just that one).
-   Ticking a language saves it (`onLanguageChange()`) and returns to the
-   home card redrawn in that language. The version is pushed left with
+   Ticking a language only selects it; **Apply** saves it
+   (`onLanguageChange()`) and returns to the home card redrawn in that
+   language. The back arrow leaves it unchanged. The version is pushed left with
    invisible padding (`HOME_FOOTER_PADDING`; Gmail can't put it in the left
    corner); more padding wraps the footer onto two rows, see
    [docs/runbooks/home-panel-footer.md](docs/runbooks/home-panel-footer.md).
