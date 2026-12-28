@@ -133,8 +133,9 @@ card widgets (one rendered image, the greeting), top to bottom:
    (`showLanguagePicker()`) opens the language page: a pushed card with
    Gmail's back arrow listing every language as a radio button, the current
    one ticked (with one language offered, the list has just that one).
-   Ticking a language saves it (`onLanguageChange()`) and returns to the
-   home card redrawn in that language. The version is pushed left with
+   Ticking a language only selects it; **Apply** saves it
+   (`onLanguageChange()`) and returns to the home card redrawn in that
+   language. The back arrow leaves it unchanged. The version is pushed left with
    invisible padding (`HOME_FOOTER_PADDING`; Gmail can't put it in the left
    corner); more padding wraps the footer onto two rows, see
    [docs/runbooks/home-panel-footer.md](docs/runbooks/home-panel-footer.md).

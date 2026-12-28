@@ -83,14 +83,16 @@ if (loaded) {
     });
   }
 
-  // 3b. language page: radio list only, no version line
+  // 3b. language page: radio list that only selects, an Apply button, no version line
   const i18nSrc = read("i18n.gs");
   const selectorFn = i18nSrc.slice(i18nSrc.indexOf("function buildLanguageSelector"), i18nSrc.indexOf("async function onLanguageChange"));
   if (!/SelectionInputType\.RADIO_BUTTON/.test(selectorFn)) fail("i18n.gs: buildLanguageSelector must use SelectionInputType.RADIO_BUTTON (see docs/runbooks/home-panel-footer.md)");
+  if (/setOnChangeAction/.test(selectorFn)) fail("i18n.gs: ticking a language must not change it; the Apply button does (see docs/runbooks/home-panel-footer.md)");
   const codeSrc = read("code.gs");
   const pickerStart = codeSrc.indexOf("async function showLanguagePicker");
   const pickerFn = codeSrc.slice(pickerStart, codeSrc.indexOf("\n}\n", pickerStart));
   if (pickerStart < 0 || /\bversion\b/.test(pickerFn.replace(/\/\/.*$/gm, ""))) fail("code.gs: showLanguagePicker must not show the version (see docs/runbooks/home-panel-footer.md)");
+  if (!/setFunctionName\("onLanguageChange"\)/.test(pickerFn)) fail("code.gs: showLanguagePicker needs the Apply button that runs onLanguageChange (see docs/runbooks/home-panel-footer.md)");
 
   // 4b. home panel asset URLs (env.gs): empty, or https
   for (const k of ["CHIP_IMAGES_BASE_URL"]) {

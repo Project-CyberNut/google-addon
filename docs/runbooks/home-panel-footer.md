@@ -5,9 +5,10 @@ pinned to the bottom of the panel (Spam included). It holds two buttons: the
 version on the left (a disabled, grey, borderless button) and the language
 button ("【EN】 English ⌄") on the right. Clicking the language button opens
 the language page (`showLanguagePicker()`), a pushed card listing every
-language as a radio button (current one ticked) and nothing else. Ticking a
-language runs `onLanguageChange()`, which saves it and returns to the home
-card in that language. Until v 2.5.16 the page had a dropdown and the version
+language as a radio button (current one ticked) and an **Apply** button.
+Ticking a language only selects it; Apply runs `onLanguageChange()`, which
+saves it and returns to the home card in that language (since v 2.5.25; until
+then ticking saved it at once). With one language there is no Apply button. Until v 2.5.16 the page had a dropdown and the version
 line under it; v 2.5.17 (CYB4-2596) made it the radio list with no version.
 
 ## The version's padding (don't widen it)
@@ -67,8 +68,8 @@ The report cards' footer uses the same trick (`VERSION_FOOTER_PADDING`).
   add a last section with a `DecoratedText` whose end button is
   `homeLanguageButton(ctx)`, and skip `setFixedFooter`.
 - **Verify:** open a message in Spam, click the language button, and check the
-  language page opens; pick a language and check the home card comes back in
-  it.
+  language page opens; pick a language, click Apply, and check the home
+  card comes back in it.
 
 ### Language page shows a dropdown, checkboxes, or the version again
 - **Root cause:** `buildLanguageSelector()` (`i18n.gs`) was changed back from
@@ -76,8 +77,9 @@ The report cards' footer uses the same trick (`VERSION_FOOTER_PADDING`).
   added the version widget back.
 - **Fix:** use `RADIO_BUTTON` (one choice; `CHECK_BOX` allows two ticks or
   none, and `readFormInput()` reads only the first ticked value) and add only
-  the selector to the page. `npm test` fails on either regression.
-- **Verify:** click the language button; the page shows only the radio list.
+  the title, the selector and the Apply button to the page. `npm test` fails on either regression.
+- **Verify:** click the language button; the page shows the title, the radio list
+  and Apply.
 
 ### Picking a language doesn't change the card
 - **Root cause:** `onLanguageChange()` only accepts a code from the account's
@@ -85,5 +87,5 @@ The report cards' footer uses the same trick (`VERSION_FOOTER_PADDING`).
   account fails, it still switches locally and shows "savedLocallyOnly".
 - **Fix:** check the toast text and the `onLanguageChange|` log line (`raw`,
   `chosen`, `offered`) in **Executions**.
-- **Verify:** pick a language; the home card redraws in it with
+- **Verify:** pick a language and click Apply; the home card redraws in it with
   "Language updated.".

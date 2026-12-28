@@ -601,10 +601,11 @@ function homeFixedFooter(ctx) {
 
 /**
  * Language button: opens the language page (a pushed card, so Gmail shows
- * its back arrow) listing every language as a radio button, and nothing
- * else (no version line since v 2.5.17). Ticking a language runs
- * onLanguageChange(), which saves it and returns to the home card
- * (popToRoot) redrawn in that language.
+ * its back arrow) with a title in the home card's text style, every language
+ * as a radio button and, when there is a choice, an Apply button (no version
+ * line since v 2.5.17). Apply runs onLanguageChange(), which saves the ticked
+ * language and returns to the home card (popToRoot) redrawn in it; the back
+ * arrow leaves the language unchanged.
  */
 async function showLanguagePicker(e) {
   console.log('showLanguagePicker|called!');
@@ -613,12 +614,23 @@ async function showLanguagePicker(e) {
     // Always the language list, even with one language (it then lists just
     // that one). The log says why there's no choice, see
     // docs/runbooks/home-panel-footer.md.
-    if (!buildLanguageSelector(ctx)) {
+    const hasChoice = Boolean(buildLanguageSelector(ctx));
+    if (!hasChoice) {
       console.log('showLanguagePicker|single language|', { offered: ctx.options, hasIdentity: Boolean(ctx.identity) });
     }
     const selector = buildLanguageSelector(ctx, true);
-    var section = CardService.newCardSection();
+    var section = CardService.newCardSection()
+      .addWidget(homeText("<b>" + t("common.languageSelectLabel") + "</b>"));
     if (selector) section.addWidget(selector);
+    if (hasChoice) {
+      section.addWidget(
+        CardService.newTextButton()
+          .setText(t("common.languageApply"))
+          .setTextButtonStyle(CardService.TextButtonStyle.FILLED)
+          .setBackgroundColor("#354CF0")
+          .setOnClickAction(CardService.newAction().setFunctionName("onLanguageChange"))
+      );
+    }
     var card = CardService.newCardBuilder().addSection(section).build();
     return CardService.newActionResponseBuilder()
       .setNavigation(CardService.newNavigation().pushCard(card))

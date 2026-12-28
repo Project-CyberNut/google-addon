@@ -59,6 +59,7 @@ var MESSAGES = {
   en: {
     common: {
       languageSelectLabel: "Select language",
+      languageApply: "Apply",
       close: "Close",
     },
     home: {
@@ -104,6 +105,7 @@ var MESSAGES = {
   es: {
     common: {
       languageSelectLabel: "Seleccionar idioma",
+      languageApply: "Aplicar",
       close: "Cerrar",
     },
     home: {
@@ -149,6 +151,7 @@ var MESSAGES = {
   ar: {
     common: {
       languageSelectLabel: "اختيار اللغة",
+      languageApply: "تطبيق",
       close: "إغلاق",
     },
     home: {
@@ -539,15 +542,16 @@ function readFormInput(e, name) {
  * would allow two ticks or none (CYB4-2596, v 2.5.17; a dropdown until then).
  * `showSingle`: the language page (showLanguagePicker) always shows the
  * list, even with one language, so the button never leads nowhere.
+ * Ticking only selects: the page's Apply button runs onLanguageChange(), so
+ * a mis-click changes nothing. The page also draws the title, because Gmail
+ * draws a field title in small grey text that can't be styled.
  */
 function buildLanguageSelector(ctx, showSingle) {
   if (!ctx || !ctx.options.length) return null;
   if (!showSingle && (!ctx.identity || ctx.options.length < 2)) return null;
   var list = CardService.newSelectionInput()
     .setType(CardService.SelectionInputType.RADIO_BUTTON)
-    .setFieldName("language")
-    .setTitle(t("common.languageSelectLabel"))
-    .setOnChangeAction(CardService.newAction().setFunctionName("onLanguageChange"));
+    .setFieldName("language");
   ctx.options.forEach(function (code) {
     list.addItem(localeOptionLabel(code), code, code === ctx.locale);
   });
@@ -555,7 +559,7 @@ function buildLanguageSelector(ctx, showSingle) {
 }
 
 /**
- * Dropdown handler. Same write order as the portal's saveLanguageChoice():
+ * Apply button handler (language page). Same write order as the portal's saveLanguageChoice():
  * remember locally first (so a rejected or unreachable PATCH never strands
  * the user on a language they just left), then persist on the account, then
  * redraw the home card in the new language.
