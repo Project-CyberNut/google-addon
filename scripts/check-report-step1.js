@@ -67,27 +67,30 @@ async function runStep1(verifyResponse, body = "") {
   };
 }
 
-const noMatch = { messageExists: false, matchedBy: "none", campaignVersion: "v1", isV2Campaign: false };
-const v2Match = { messageExists: true, matchedId: "sim-id", campaignVersion: "v2", isV2Campaign: true };
+const noMatch = { messageExists: false, matchedBy: "none", campaignVersion: "v1", isV2Campaign: false, sentToSomeoneElse: false };
+const v2Match = { messageExists: true, matchedId: "sim-id", campaignVersion: "v2", isV2Campaign: true, sentToSomeoneElse: false };
 
 process.exitCode = 1; // cleared at the end, so a run that never finishes fails
 (async () => {
-  // a colleague's forwarded simulation, even when its training link is still in the body
-  for (const body of ["", TRAINING_LINK]) {
-    const r = await runStep1({ ...noMatch, sentToSomeoneElse: true }, body);
-    assert.deepStrictEqual(r, { urls: [], showsMessage: true, showsReportForm: false });
+  // a simulation sent to someone else (v2 or v1), even when its training link is still in the body
+  for (const match of [v2Match, { ...v2Match, campaignVersion: "v1", isV2Campaign: false }]) {
+    for (const body of ["", TRAINING_LINK]) {
+      const r = await runStep1({ ...match, sentToSomeoneElse: true }, body);
+      assert.deepStrictEqual(r, { urls: [], showsMessage: true, showsReportForm: false });
+    }
   }
-  // the original id itself, but another recipient
-  let r = await runStep1({ ...v2Match, sentToSomeoneElse: true });
-  assert.deepStrictEqual(r, { urls: [], showsMessage: true, showsReportForm: false });
 
   // the user's own simulation still opens its report page
-  r = await runStep1(v2Match);
+  let r = await runStep1(v2Match);
   assert.strictEqual(r.showsMessage, false);
   assert.strictEqual(r.urls.length, 1);
   assert.match(r.urls[0], /\/report\?messageid=sim-id&/);
 
-  // an ordinary email, or a verify that predates the flag, still gets the report form
+  // a verify that predates the flag: same as today
+  const { sentToSomeoneElse, ...olderVerify } = v2Match;
+  assert.deepStrictEqual(await runStep1(olderVerify), r);
+
+  // an ordinary email still gets the report form
   r = await runStep1(noMatch);
   assert.deepStrictEqual(r, { urls: [], showsMessage: false, showsReportForm: true });
 
