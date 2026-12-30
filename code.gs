@@ -406,8 +406,6 @@ function buildMessageCard(message) {
   section.addWidget(textWidget);
   section.addWidget(closeButton);
   cardBuilder.addSection(section);
-  // HomePage() can show this for an opened email (buildErrorCard), see buildHomeCard().
-  cardBuilder.setDisplayStyle(CardService.DisplayStyle.REPLACE);
   return cardBuilder.build();
 }
 
@@ -671,8 +669,6 @@ async function buildHomeCard(e) {
   return CardService.newCardBuilder()
     .addSection(body)
     .setFixedFooter(homeFixedFooter(ctx))
-    // Without it Gmail can show an opened email's card as a View/Cancel bar.
-    .setDisplayStyle(CardService.DisplayStyle.REPLACE)
     .build();
 }
 
