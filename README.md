@@ -142,6 +142,9 @@ card widgets (one rendered image, the greeting), top to bottom:
    **No `Columns`:** on the dev add-on Gmail drew a `Columns` widget as a
    blank row.
 
+Opening an email replaces the card straight away: the home and error cards set
+`DisplayStyle.REPLACE`, so Gmail doesn't offer them behind a View/Cancel bar.
+
 Items 1-3 are one card section, so Gmail draws no dividers between them, as
 in the mock.
 
