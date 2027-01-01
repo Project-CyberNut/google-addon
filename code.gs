@@ -604,7 +604,7 @@ function homeFixedFooter(ctx) {
  * its back arrow) with a title in the home card's text style, every language
  * as a radio button and, when there is a choice, an Apply button (no version
  * line since v 2.5.17). Apply runs onLanguageChange(), which saves the ticked
- * language and returns to the home card (popToRoot) redrawn in it; the back
+ * language and returns to the home card (popCard) redrawn in it; the back
  * arrow leaves the language unchanged.
  */
 async function showLanguagePicker(e) {
@@ -643,6 +643,18 @@ async function showLanguagePicker(e) {
 }
 
 /**
+ * Title for Gmail's peek card (CYB4-3214). With an email open, going back to
+ * the add-on's homepage makes Gmail draw a strip at the bottom of the panel
+ * with its own "Cancel" and "View" buttons, which lead back to the card for
+ * that email. Gmail draws the strip and the buttons, so they can't be removed;
+ * without a peek header the strip is blank. The title is the Report Email
+ * label, since that is what "View" leads to.
+ */
+function homePeekHeader() {
+  return CardService.newCardHeader().setTitle(t("home.reportButton"));
+}
+
+/**
  * The home card itself, with no telemetry side effects: HomePage() wraps it
  * for the trigger and onLanguageChange() redraws it after a switch. Layout
  * follows the CYB4-3070 design (see README "Home panel"): one body section
@@ -666,6 +678,7 @@ async function buildHomeCard(e) {
   return CardService.newCardBuilder()
     .addSection(body)
     .setFixedFooter(homeFixedFooter(ctx))
+    .setPeekCardHeader(homePeekHeader())
     .build();
 }
 

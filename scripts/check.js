@@ -94,6 +94,14 @@ if (loaded) {
   if (pickerStart < 0 || /\bversion\b/.test(pickerFn.replace(/\/\/.*$/gm, ""))) fail("code.gs: showLanguagePicker must not show the version (see docs/runbooks/home-panel-footer.md)");
   if (!/setFunctionName\("onLanguageChange"\)/.test(pickerFn)) fail("code.gs: showLanguagePicker needs the Apply button that runs onLanguageChange (see docs/runbooks/home-panel-footer.md)");
 
+  // 3c. Apply pops the language page; popToRoot left the email's card and Gmail drew its peek card over the panel (CYB4-3214)
+  const applyStart = i18nSrc.indexOf("async function onLanguageChange");
+  const applyFn = i18nSrc.slice(applyStart, i18nSrc.indexOf("\n}\n", applyStart)).replace(/\/\/.*$/gm, "");
+  if (applyStart < 0 || /popToRoot/.test(applyFn) || !/popCard\(\)\.updateCard\(/.test(applyFn)) fail("i18n.gs: onLanguageChange must return popCard().updateCard(card), not popToRoot (see docs/runbooks/home-panel-footer.md)");
+  const homeStart = codeSrc.indexOf("async function buildHomeCard");
+  const homeFn = codeSrc.slice(homeStart, codeSrc.indexOf("\n}\n", homeStart));
+  if (homeStart < 0 || !/setPeekCardHeader\(/.test(homeFn)) fail("code.gs: buildHomeCard must set a peek card header, or Gmail's peek strip is blank (see docs/runbooks/home-panel-footer.md)");
+
   // 4b. home panel asset URLs (env.gs): empty, or https
   for (const k of ["CHIP_IMAGES_BASE_URL"]) {
     const v = sandbox[k];

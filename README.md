@@ -141,6 +141,11 @@ card widgets (one rendered image, the greeting), top to bottom:
    [docs/runbooks/home-panel-footer.md](docs/runbooks/home-panel-footer.md).
    **No `Columns`:** on the dev add-on Gmail drew a `Columns` widget as a
    blank row.
+5. Peek header (`homePeekHeader()`): with an email open, Gmail's back arrow
+   leads to the add-on's homepage, where Gmail draws its own strip with
+   **Cancel** and **View** at the bottom of the panel. The add-on can't remove
+   it, so the home card gives it the Report Email label as a title
+   (CYB4-3214, see the runbook above).
 
 Items 1-3 are one card section, so Gmail draws no dividers between them, as
 in the mock.
