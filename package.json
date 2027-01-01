@@ -1,6 +1,6 @@
 {
   "name": "cybernut-gmail-addon",
-  "version": "2.5.25",
+  "version": "2.5.26",
   "private": true,
   "description": "CyberNut Reporting Tool - Gmail add-on (Google Apps Script)",
   "engines": {
