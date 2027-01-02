@@ -388,11 +388,14 @@ let adminMessageForThirdStep = "";
  * request. The backend's own English is never shown, only its code.
  */
 function buildErrorCard(code, params) {
+  return buildMessageCard(isApiMessageCode(code) ? apiMessage(code, params) : t("error.generic"));
+}
+
+/** A card with one message and a Close button back to the home card. */
+function buildMessageCard(message) {
   var cardBuilder = CardService.newCardBuilder();
   var section = CardService.newCardSection();
-  var textWidget = CardService.newTextParagraph().setText(
-    isApiMessageCode(code) ? apiMessage(code, params) : t("error.generic")
-  );
+  var textWidget = CardService.newTextParagraph().setText(message);
 
   var closeButton = CardService.newTextButton()
     .setText(t("common.close"))
@@ -761,18 +764,20 @@ async function handleStep1(e) {
       let campaignVersion = null;
       let isV2Campaign = false;
       let verifyFailed = false;
+      let sentToSomeoneElse = false;
       // A bounce or reply to a simulation has its own Message-ID; verify finds the
       // simulation through the thread headers and returns its id as matchedId.
       let reportMessageId = StatusMessage;
       try {
         const verifyResponse = await verifyDomain(message_google, StatusMessage, reg, to);
         isVerifiedDomain = verifyResponse.messageExists;
+        sentToSomeoneElse = verifyResponse.sentToSomeoneElse === true;
         if (isVerifiedDomain === true && typeof verifyResponse.matchedId === "string" && verifyResponse.matchedId) {
           reportMessageId = verifyResponse.matchedId;
         }
         campaignVersion = verifyResponse.campaignVersion;
         isV2Campaign = verifyResponse.isV2Campaign === true;
-        console.log('handleStep1|verifyResponse|', { isVerifiedDomain, campaignVersion, isV2Campaign, reportMessageId });
+        console.log('handleStep1|verifyResponse|', { isVerifiedDomain, campaignVersion, isV2Campaign, reportMessageId, sentToSomeoneElse });
         await callErrorReportingApi("Is Verified Domain " + isVerifiedDomain + " campaignVersion " + campaignVersion + " isV2Campaign " + isV2Campaign, bodyHtml);
       } catch (e) {
         verifyFailed = true;
@@ -789,6 +794,12 @@ async function handleStep1(e) {
           console.error('handleStep1|campaignVersionFallback|failed|', fallbackErr.message);
           await callErrorReportingApi(fallbackErr.stack, bodyHtml);
         }
+      }
+
+      // Before the redirects: a report page opened here would credit the original recipient.
+      if (sentToSomeoneElse) {
+        console.log('handleStep1|sentToSomeoneElse|showing message card');
+        return buildMessageCard(t("step1.sentToSomeoneElse"));
       }
 
       const linkurl = foundReportUrl(e);
