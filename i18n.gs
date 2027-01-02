@@ -588,9 +588,12 @@ async function onLanguageChange(e) {
 
   var card = await buildHomeCard(e);
   return CardService.newActionResponseBuilder()
-    // Picked on the language page (showLanguagePicker, a pushed card): back to
-    // the home card (popToRoot), redrawn in the new language.
-    .setNavigation(CardService.newNavigation().popToRoot().updateCard(card))
+    // Picked on the language page (showLanguagePicker, a pushed card): pop it
+    // and redraw the home card under it in the new language. popCard, not
+    // popToRoot: with an email open the home card is the contextual card, and
+    // popToRoot went past it to the homepage, where Gmail draws its peek card
+    // ("Cancel" / "View") over the panel (CYB4-3214).
+    .setNavigation(CardService.newNavigation().popCard().updateCard(card))
     .setNotification(CardService.newNotification().setText(
       saved ? t("language.updated") : t("language.savedLocallyOnly")
     ))

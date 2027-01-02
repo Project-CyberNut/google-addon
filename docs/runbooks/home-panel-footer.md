@@ -71,6 +71,27 @@ The report cards' footer uses the same trick (`VERSION_FOOTER_PADDING`).
   language page opens; pick a language, click Apply, and check the home
   card comes back in it.
 
+### "Cancel" and "View" buttons at the bottom of the panel
+- **Symptom:** a white strip covers the bottom of the panel (the home card
+  or the language page) with **Cancel** and **View** buttons (CYB4-3214).
+- **Root cause:** this is Gmail's own peek card, not add-on buttons. Gmail
+  draws it when an email is open and the panel is on the add-on's homepage
+  instead of the card for that email; **View** goes back to that card. Two
+  ways to get there:
+  - **Apply on the language page** (v 2.5.21 - v 2.5.25): `onLanguageChange()`
+    returned `popToRoot()`, which went past the email's card to the homepage.
+    Fixed in v 2.5.26 with `popCard()`.
+  - **Gmail's back arrow on the home card** while an email is open. This is
+    Gmail's behaviour and can't be turned off from the add-on.
+- **Fix:** keep `popCard().updateCard(card)` in `onLanguageChange()`
+  (`i18n.gs`). For the back arrow, `buildHomeCard()` sets a peek header
+  (`homePeekHeader()`, the Report Email label) so the strip has a title
+  instead of being blank. `npm test` fails on either regression.
+- **Verify:** open an email, click the language button, pick a language and
+  click Apply: the home card comes back with no strip. Then click Gmail's
+  back arrow: the strip shows the Report Email label, and **View** returns
+  to the email's card.
+
 ### Language page shows a dropdown, checkboxes, or the version again
 - **Root cause:** `buildLanguageSelector()` (`i18n.gs`) was changed back from
   `SelectionInputType.RADIO_BUTTON`, or `showLanguagePicker()` (`code.gs`)
