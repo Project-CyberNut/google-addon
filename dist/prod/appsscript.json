@@ -12,7 +12,7 @@
   ],
   "addOns": {
     "common": {
-      "name": "CyberNut Reporting Tool",
+      "name": "Suspicious Email Reporting Tool",
       "logoUrl": "https://addin.cybernut.com/assets/squirrel-32.png",
       "useLocaleFromApp": true,
       "homepageTrigger": {

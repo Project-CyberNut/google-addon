@@ -26,7 +26,7 @@ const { execSync } = require("child_process");
 
 const ROOT = path.resolve(__dirname, "..");
 const MANIFEST_TEMPLATE = path.join(ROOT, "Appscript.json");
-const ADDON_NAMES = { prod: "CyberNut Reporting Tool", dev: "Cybernut Dev" };
+const ADDON_NAMES = { prod: "Suspicious Email Reporting Tool", dev: "Suspicious Email Reporting Tool" };
 
 const args = process.argv.slice(2);
 const separate = args.includes("--separate");

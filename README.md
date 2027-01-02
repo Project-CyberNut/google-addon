@@ -14,7 +14,7 @@ user's CyberNut account.
 | `.github/workflows/deploy.yml` | CI: checks on pull requests; build and `clasp push` on merges to `dev` and `main`. |
 | `env.gs` | Prod and dev configuration: every URL, API Gateway id and label that differs between environments, selected by `ADDON_ENV`. |
 | `code.gs` | Report flow: home card, step 1 (what did you click), step 2 (forward to IT). |
-| `i18n.gs` | Locale registry, message catalogues, locale resolution, language dropdown. |
+| `i18n.gs` | Locale registry, message catalogues, locale resolution, language list (radio buttons). |
 | `languageApi.gs` | Unification-platform language routes (supported / preferred language). |
 
 ## Build and deploy
@@ -25,8 +25,8 @@ Actions does both on every merge.
 
 ```bash
 npm test              # syntax, catalogue parity, no hard-coded hosts, whitelist coverage
-npm run build:dev     # -> dist/dev   (build.gs with BUILD_ENV="dev",  manifest named "Cybernut Dev")
-npm run build:prod    # -> dist/prod  (build.gs with BUILD_ENV="prod", manifest named "CyberNut Reporting Tool")
+npm run build:dev     # -> dist/dev   (build.gs with BUILD_ENV="dev",  manifest named "Suspicious Email Reporting Tool")
+npm run build:prod    # -> dist/prod  (build.gs with BUILD_ENV="prod", manifest named "Suspicious Email Reporting Tool")
 npm run push:dev      # build + clasp push to the dev project (needs clasp login + script id)
 npm run push:prod
 ```
@@ -102,11 +102,70 @@ host, and the unification platform base URLs.
 
 The build generates each environment's `urlFetchWhitelist` from
 `environmentFetchPrefixes()` in `env.gs`, so code and manifest cannot drift,
-and sets `addOns.common.name` per environment ("CyberNut Reporting Tool" /
-"Cybernut Dev"). The repo's `Appscript.json` is the template.
+and sets `addOns.common.name`, the panel's header title ("Suspicious Email
+Reporting Tool" in both). The repo's `Appscript.json` is the template.
 
 Run `debugEnvironment()` from the editor to log the active environment and
 every URL it will fetch.
+
+## Home panel (CYB4-3070)
+
+The home card (`buildHomeCard()` in `code.gs`) follows the "Add-on (Gmail
+and Outlook)" design attached to CYB4-3070, built only from native Gmail
+card widgets (one rendered image, the greeting), top to bottom:
+
+1. Chip block: the blue squirrel at 57x60 (design: 72x76) beside a 26px
+   "Hi, I'm Chip." (`assets/chip-greeting-<lang>.png`), then as text "Let's help keep your school safe."
+   and the bold "If an email looks phishy or suspicious, report it…"
+   (`home.*` keys in `i18n.gs`).
+2. "CyberNut overview": a text link that opens the training portal's
+   "How reporting works" page in a new tab, on the environment's training host
+   (`https://<trainingHost>/how-reporting-works`: `dev-training.cybernut.com`
+   in dev, `training.cybernut.com` in prod).
+3. **Learn more** (outlined; opens the training onboarding page, as the
+   "Onboarding Tutorial" footer button did), then **Report Email** below it
+   (only when an email is open; filled, the design's red `#C9402F`; it
+   carries the message id forward for Split Pane). Both are Gmail buttons.
+4. Pinned footer, always at the bottom of the panel: the version (a
+   disabled grey borderless button, as on the report cards) on the left and
+   the language button ("【EN】 English ⌄") on the right. A fixed footer only
+   takes Gmail buttons (no dropdown, text or image), so clicking the button
+   (`showLanguagePicker()`) opens the language page: a pushed card with
+   Gmail's back arrow listing every language as a radio button, the current
+   one ticked (with one language offered, the list has just that one).
+   Ticking a language saves it (`onLanguageChange()`) and returns to the
+   home card redrawn in that language. The version is pushed left with
+   invisible padding (`HOME_FOOTER_PADDING`; Gmail can't put it in the left
+   corner); more padding wraps the footer onto two rows, see
+   [docs/runbooks/home-panel-footer.md](docs/runbooks/home-panel-footer.md).
+   **No `Columns`:** on the dev add-on Gmail drew a `Columns` widget as a
+   blank row.
+
+Items 1-3 are one card section, so Gmail draws no dividers between them, as
+in the mock.
+
+**Assets** live in `env.gs` as top-level constants, the same in prod and dev.
+`""` hides the part, and `npm test` rejects anything that is not https:
+
+| Constant | Empty means |
+| --- | --- |
+| `CHIP_IMAGES_BASE_URL` | "Hi, I'm Chip." shows as text without the squirrel. |
+
+The greeting is an image because Gmail draws a widget's icon at a fixed ~24px.
+Each PNG is 600x128 (300x64 at 2x; Gmail fits it to the panel width) and holds
+the text, so a new language or a changed `home.chipGreeting` needs a new image;
+`npm test` fails if a language's file is missing. They load from the `dev`
+branch of this public repo (`assets/`), so a new image only shows once it is
+merged into `dev`. Before prod: move them to CyberNut's own storage.
+
+**Gmail limits.** Add-ons only render Google's card widgets, so these parts
+of the mock are not matched:
+- **Styling:** no font sizes (so the 26px greeting is an image), no
+  background fills (no light blue Chip box), no full-width buttons or border
+  colours. The blue header bar title is Gmail's own (it shows the add-on
+  name).
+- **Language dropdown in the footer:** a fixed footer only takes buttons, so
+  the footer has a language button and the language list is on the language page.
 
 ## Report flow: account settings (step 2)
 
@@ -151,13 +210,13 @@ GET   /public/users/preferences?domain=acme.org&email=jane@acme.org
 PATCH /public/users/preferences?domain=acme.org&email=jane@acme.org&lang=es
 ```
 
-**Which languages the dropdown offers**: exactly the account's supported
+**Which languages the language list offers**: exactly the account's supported
 list from the preferences GET, in the backend's order,
 using the backend's codes. Admins add or remove languages there; nothing in
 the add-on changes. Each option shows the code in capitals and the native
 name derived from it (`Intl.DisplayNames`), e.g. `【ES】 Español`. If fewer than two remain,
-the dropdown is hidden and that one language is used. If the list cannot be
-read at all (unknown domain, network), the dropdown is hidden
+the language page lists just that one language. If the list cannot be
+read at all (unknown domain, network), the language page lists only English
 and the card stays in English; the backend is the only source of the offer.
 
 **Which language a card renders in**, first match wins:
