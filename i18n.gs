@@ -76,6 +76,7 @@ var MESSAGES = {
     },
     step1: {
       openEmailPrompt: "Please open the email and look for the button in the top left corner. Click on it to go back and find the report button.",
+      sentToSomeoneElse: "<b>This email was originally sent to someone else.</b><br/><br/>You can't report it from your inbox. Please ask the person who first received it to report the original email.",
       waitHeading: "<b>WAIT - Did you accidentally click on something in this email?</b>",
       reassurance: "<b>You will not get in trouble by telling us.</b><br/><br/>By sharing this information, it will help your IT department monitor and catch potential cyber attacks in your school district.<br/><br/>",
       selectPrompt: "Thank you for your cooperation and transparency.<br/><br/><b>Please select from the list below if applicable:</b> ",
@@ -121,6 +122,7 @@ var MESSAGES = {
     },
     step1: {
       openEmailPrompt: "Abre el correo y busca el botón en la esquina superior izquierda. Haz clic en él para volver y encontrar el botón de reportar.",
+      sentToSomeoneElse: "<b>Este correo se envió originalmente a otra persona.</b><br/><br/>No puedes reportarlo desde tu bandeja de entrada. Pídele a la persona que lo recibió primero que reporte el correo original.",
       waitHeading: "<b>ESPERA: ¿hiciste clic por accidente en algo de este correo?</b>",
       reassurance: "<b>No tendrás problemas por contárnoslo.</b><br/><br/>Al compartir esta información, ayudas a tu departamento de TI a supervisar y detectar posibles ciberataques en tu distrito escolar.<br/><br/>",
       selectPrompt: "Gracias por tu cooperación y transparencia.<br/><br/><b>Selecciona de la lista a continuación si corresponde:</b> ",
@@ -166,6 +168,7 @@ var MESSAGES = {
     },
     step1: {
       openEmailPrompt: "يرجى فتح البريد الإلكتروني والبحث عن الزر في الزاوية العلوية اليسرى. انقر عليه للرجوع والعثور على زر الإبلاغ.",
+      sentToSomeoneElse: "<b>أُرسل هذا البريد الإلكتروني في الأصل إلى شخص آخر.</b><br/><br/>لا يمكنك الإبلاغ عنه من صندوق الوارد لديك. يرجى أن تطلب من الشخص الذي استلمه أولًا الإبلاغ عن البريد الأصلي.",
       waitHeading: "<b>انتظر - هل نقرت عن طريق الخطأ على شيء في هذا البريد؟</b>",
       reassurance: "<b>لن تقع في أي مشكلة بإخبارنا.</b><br/><br/>مشاركة هذه المعلومات تساعد قسم تقنية المعلومات لديك على مراقبة الهجمات السيبرانية المحتملة في منطقتك التعليمية واكتشافها.<br/><br/>",
       selectPrompt: "شكرًا لتعاونك وشفافيتك.<br/><br/><b>يرجى الاختيار من القائمة أدناه إن كان ذلك مناسبًا:</b> ",

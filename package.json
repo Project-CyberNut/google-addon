@@ -1,13 +1,13 @@
 {
   "name": "cybernut-gmail-addon",
-  "version": "2.5.26",
+  "version": "2.5.27",
   "private": true,
   "description": "CyberNut Reporting Tool - Gmail add-on (Google Apps Script)",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "test": "node scripts/check.js",
+    "test": "node scripts/check.js && node scripts/check-report-step1.js",
     "build": "node scripts/build.js",
     "build:dev": "node scripts/build.js dev",
     "build:prod": "node scripts/build.js prod",
